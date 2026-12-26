@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    .pc-header {
+      margin-bottom: 1.25rem;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 1rem;
+    }
+    .pc-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #475569;
+      text-transform: uppercase;
+      margin-bottom: 0.25rem;
+    }
+    .pc-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 0.75rem 0;
+    }
+    .pc-date-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.85rem;
+      background: #fef9c3;
+      border: 1px solid #facc15;
+      border-radius: 10px;
+      padding: 0.5rem 1rem;
+    }
+    .pc-cal-badge {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      overflow: hidden;
+      text-align: center;
+      width: 44px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .pc-cal-month {
+      background: #b91c1c;
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 2px 0;
+      text-transform: uppercase;
+    }
+    .pc-cal-day {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #0f172a;
+      padding: 2px 0;
+    }
+    .pc-grid {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .pc-grid { grid-template-columns: 1fr; }
+    }
+    .pc-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .pc-section-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #1d4ed8;
+      text-transform: uppercase;
+      margin: 1rem 0 0.6rem 0;
+      padding-top: 0.75rem;
+      border-top: 1px solid #e2e8f0;
+    }
+    .pc-field {
+      margin-bottom: 0.85rem;
+    }
+    .pc-field label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 0.25rem;
+    }
+    .pc-hint {
+      font-size: 0.76rem;
+      color: #64748b;
+      margin-bottom: 0.3rem;
+    }
+    .pc-input, .pc-select, .pc-textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: inherit;
+    }
+    .pc-input:focus, .pc-select:focus, .pc-textarea:focus {
+      outline: none;
+      border-color: #2563eb;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .pc-student-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+    }
+    .pc-student-row .pc-select {
+      flex: 1;
+      min-width: 0;
+    }
+    .pc-transcript-btn {
+      background: #e0e7ff;
+      color: #1e40af;
+      border: 1px solid #c7d2fe;
+      border-radius: 8px;
+      padding: 0 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    .pc-transcript-btn:hover:not(:disabled) {
+      background: #c7d2fe;
+    }
+    .pc-transcript-btn:disabled {
+      background: #f1f5f9;
+      color: #94a3b8;
+      border-color: #e2e8f0;
+      cursor: not-allowed;
+    }
+    .pc-role-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+    .pc-role-btn {
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pc-role-btn.active {
+      border-color: #1d4ed8;
+      background: #eff6ff;
+    }
+    .pc-role-btn strong {
+      display: block;
+      font-size: 0.86rem;
+      color: #0f172a;
+    }
+    .pc-role-btn span {
+      font-size: 0.74rem;
+      color: #64748b;
+    }
+    .pc-row-2 {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 0.6rem;
+    }
+    .pc-btn-row {
+      display: flex;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+    .pc-btn-primary {
+      background: #1d4ed8;
+      color: #fff;
+      border: none;
+      padding: 0.65rem 1.1rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      flex: 1;
+    }
+    .pc-btn-primary:hover { background: #1e40af; }
+    .pc-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .pc-btn-secondary {
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 0.65rem 0.95rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .pc-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.65rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 640px) {
+      .pc-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+    .pc-stat-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 0.75rem;
+      background: #f8fafc;
+    }
+    .pc-stat-num {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.1;
+    }
+    .pc-stat-lbl {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-top: 0.25rem;
+    }
+    .pc-filters {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr auto;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 768px) {
+      .pc-filters { grid-template-columns: 1fr 1fr; }
+    }
+    .pc-entry-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      max-height: 620px;
+      overflow-y: auto;
+    }
+    .pc-entry-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      background: #ffffff;
+    }
+    .pc-entry-item.followup {
+      border-left: 4px solid #d97706;
+      background: #fffbeb;
+    }
+    .pc-entry-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+    .pc-badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #e0e7ff;
+      color: #1e40af;
+    }
+    .pc-badge-warn {
+      background: #fef3c7;
+      color: #b45309;
+      cursor: pointer;
+    }
+    .pc-badge-done {
+      background: #dcfce7;
+      color: #15803d;
+      cursor: pointer;
+    }
+    .pc-empty {
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 2.25rem 1rem;
+      text-align: center;
+      color: #64748b;
+      font-size: 0.9rem;
+    }
+    .pc-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 0.75rem 1.15rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+      display: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+  <div class="pc-header">
+    <div class="pc-eyebrow">Teacher Sign-In Register &bull; <span id="lblTermBanner">Loading Term...</span></div>
+    <h1 class="pc-title">Parent Conference Attendance</h1>
+    <div class="pc-date-banner">
+      <div class="pc-cal-badge">
+        <div class="pc-cal-month" id="calMonth">DEC</div>
+        <div class="pc-cal-day" id="calDay">11</div>
+      </div>
+      <div>
+        <div style="font-weight: 700; color: #0f172a; font-size: 0.92rem;" id="lblFullDate">Friday, 11 December 2026</div>
+        <div style="font-size: 0.78rem; color: #475569;" id="lblCountdown">End of Term Parents Meeting</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pc-grid">
+    <!-- LEFT COLUMN: ENTRY FORM -->
+    <div class="pc-card">
+      <h2 style="margin: 0 0 0.25rem 0; font-size: 1.2rem; color: #0f172a;">Record a parent</h2>
+      <p class="pc-hint" style="margin-bottom: 0.75rem;">
+        Your teacher &amp; class details stay filled in so you can log the next family quickly.
+      </p>
+
+      <div class="pc-section-label">Teacher</div>
+
+      <div class="pc-field">
+        <label for="inpTeacherName">Teacher's name</label>
+        <input type="text" id="inpTeacherName" class="pc-input" placeholder="e.g. Mrs. Neema Mollel">
+      </div>
+
+      <div class="pc-field">
+        <label>I am a...</label>
+        <div class="pc-role-grid">
+          <button type="button" class="pc-role-btn active" id="btnRoleClass" onclick="selectRole('Class teacher')">
+            <strong>Class teacher</strong>
+            <span>Homeroom / form teacher</span>
+          </button>
+          <button type="button" class="pc-role-btn" id="btnRoleSpec" onclick="selectRole('Specialist teacher')">
+            <strong>Specialist teacher</strong>
+            <span>Teach several classes</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pc-field" id="subjectFieldWrap" style="display: none;">
+        <label for="inpSubject">Subject / Learning Area</label>
+        <input type="text" id="inpSubject" class="pc-input" placeholder="e.g. Mathematics, ICT, Swahili">
+      </div>
+
+      <div class="pc-row-2">
+        <div class="pc-field">
+          <label for="selClass">Class</label>
+          <select id="selClass" class="pc-select" onchange="onClassChange()">
+            <option value="">-- Select Class --</option>
+          </select>
+        </div>
+        <div class="pc-field">
+          <label for="inpConfDate">Meeting Date</label>
+          <input type="date" id="inpConfDate" class="pc-input" onchange="updateDateBanner()">
+        </div>
+      </div>
+
+      <div class="pc-section-label">Family</div>
+
+      <div class="pc-field">
+        <label for="selStudent">Student's name <span id="lblClassProgress" style="font-weight: 500; color: #1d4ed8; font-size: 0.78rem;"></span></label>
+        <div class="pc-student-row">
+          <select id="selStudent" class="pc-select" onchange="onStudentSelectionChange()">
+            <option value="">-- Select Class First --</option>
+          </select>
+          <button type="button" id="btnViewTranscript" class="pc-transcript-btn" onclick="viewSelectedStudentTranscript()" disabled title="Open student grades, attendance & report cards">View Transcript</button>
+        </div>
+      </div>
+
+      <div class="pc-row-2">
+        <div class="pc-field">
+          <label for="inpParentName">Parent / guardian's name</label>
+          <input type="text" id="inpParentName" class="pc-input" placeholder="Name of parent who attended">
+        </div>
+        <div class="pc-field">
+          <label for="selRelationship">Relationship</label>
+          <select id="selRelationship" class="pc-select">
+            <option value="Mother">Mother</option>
+            <option value="Father">Father</option>
+            <option value="Guardian">Guardian</option>
+            <option value="Both Parents">Both Parents</option>
+            <option value="Grandparent">Grandparent</option>
+            <option value="Sibling / Relative">Sibling / Relative</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pc-field">
+        <label for="inpPhone">Phone / Contact (Optional)</label>
+        <input type="text" id="inpPhone" class="pc-input" placeholder="e.g. 07XX XXX XXX">
+      </div>
+
+      <div class="pc-field">
+        <label for="inpFeedback">Feedback</label>
+        <div class="pc-hint">— what was discussed, parent comments, agreed actions</div>
+        <textarea id="inpFeedback" rows="3" class="pc-textarea" placeholder="e.g. Pleased with reading progress. Agreed to practise times tables at home. Asked about the swimming club."></textarea>
+      </div>
+
+      <div class="pc-field" style="display: flex; align-items: center; gap: 0.5rem;">
+        <input type="checkbox" id="chkFollowUp" style="width: 17px; height: 17px; cursor: pointer;">
+        <label for="chkFollowUp" style="margin: 0; font-weight: 600; cursor: pointer;">Follow-up needed after the conference</label>
+      </div>
+
+      <div class="pc-btn-row">
+        <button type="button" class="pc-btn-primary" id="btnSave" onclick="submitEntry()">Save &amp; add next</button>
+        <button type="button" class="pc-btn-secondary" onclick="clearFamilyFields()">Clear family fields</button>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: LIVE REGISTER -->
+    <div class="pc-card">
+      <h2 style="margin: 0 0 0.25rem 0; font-size: 1.2rem; color: #0f172a;">Parents recorded</h2>
+      <p class="pc-hint" style="margin-bottom: 0.9rem;">Every teacher's entries for the current term appear here as they are saved.</p>
+
+      <div class="pc-stats">
+        <div class="pc-stat-box">
+          <div class="pc-stat-num" id="statParents">0</div>
+          <div class="pc-stat-lbl">parents recorded</div>
+        </div>
+        <div class="pc-stat-box">
+          <div class="pc-stat-num" id="statClasses">0</div>
+          <div class="pc-stat-lbl">classes</div>
+        </div>
+        <div class="pc-stat-box">
+          <div class="pc-stat-num" id="statTeachers">0</div>
+          <div class="pc-stat-lbl">teachers</div>
+        </div>
+        <div class="pc-stat-box">
+          <div class="pc-stat-num" id="statFollowUps" style="color: #b45309;">0</div>
+          <div class="pc-stat-lbl">follow-ups pending</div>
+        </div>
+      </div>
+
+      <div class="pc-filters">
+        <input type="text" id="fltSearch" class="pc-input" placeholder="Search student, parent or note..." oninput="renderEntries()">
+        <select id="fltTeacher" class="pc-select" onchange="renderEntries()">
+          <option value="">All teachers</option>
+        </select>
+        <select id="fltClass" class="pc-select" onchange="renderEntries()">
+          <option value="">All classes</option>
+        </select>
+        <button type="button" class="pc-btn-secondary" onclick="downloadCsv()">Download CSV</button>
+      </div>
+
+      <div id="entriesContainer" class="pc-entry-list">
+        <div class="pc-empty">Loading conference register...</div>
+      </div>
+    </div>
+  </div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+<div id="pcToast" class="pc-toast"></div>
+
+<script>
+  let APP_STATE = {
+    user: {},
+    term: '',
+    academicYear: '',
+    classes: [],
+    studentsByClass: {},
+    entries: [],
+    selectedRole: 'Class teacher'
+  };
+
+  window.addEventListener('DOMContentLoaded', function () {
+    google.script.run
+      .withSuccessHandler(function (data) {
+        APP_STATE.user = data.user;
+        APP_STATE.term = data.term;
+        APP_STATE.academicYear = data.academicYear;
+        APP_STATE.classes = data.classes || [];
+        APP_STATE.studentsByClass = data.studentsByClass || {};
+        APP_STATE.entries = data.entries || [];
+
+        document.getElementById('lblTermBanner').textContent = data.term + ' (' + data.academicYear + ')';
+        document.getElementById('inpTeacherName').value = data.user.name || '';
+        document.getElementById('inpConfDate').value = data.defaultConferenceDate || '';
+        updateDateBanner();
+
+        populateClassDropdowns();
+        renderEntries();
+      })
+      .withFailureHandler(function (err) {
+        showToast('Error: ' + err.message);
+      })
+      .getParentConferenceInitData();
+  });
+
+  function selectRole(role) {
+    APP_STATE.selectedRole = role;
+    document.getElementById('btnRoleClass').classList.toggle('active', role === 'Class teacher');
+    document.getElementById('btnRoleSpec').classList.toggle('active', role === 'Specialist teacher');
+    document.getElementById('subjectFieldWrap').style.display = (role === 'Specialist teacher') ? 'block' : 'none';
+  }
+
+  function updateDateBanner() {
+    const dateVal = document.getElementById('inpConfDate').value;
+    if (!dateVal) return;
+    const parts = dateVal.split('-');
+    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    document.getElementById('calMonth').textContent = months[d.getMonth()];
+    document.getElementById('calDay').textContent = d.getDate();
+    document.getElementById('lblFullDate').textContent = d.toLocaleDateString('en-GB', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const diffDays = Math.round((d - today) / (1000 * 60 * 60 * 24));
+    const cdEl = document.getElementById('lblCountdown');
+    if (diffDays > 0) cdEl.textContent = diffDays + ' days to go';
+    else if (diffDays === 0) cdEl.textContent = 'Today is Conference Day';
+    else cdEl.textContent = Math.abs(diffDays) + ' days ago';
+  }
+
+  function populateClassDropdowns() {
+    const selClass = document.getElementById('selClass');
+    const fltClass = document.getElementById('fltClass');
+    selClass.innerHTML = '<option value="">-- Select Class --</option>';
+    fltClass.innerHTML = '<option value="">All classes</option>';
+
+    APP_STATE.classes.forEach(function (c) {
+      selClass.innerHTML += '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+      fltClass.innerHTML += '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+    });
+  }
+
+  function onStudentSelectionChange() {
+    const adm = document.getElementById('selStudent').value;
+    document.getElementById('btnViewTranscript').disabled = !adm;
+  }
+
+  function viewSelectedStudentTranscript() {
+    const adm = document.getElementById('selStudent').value;
+    if (adm && typeof openStudentDrawer === 'function') {
+      openStudentDrawer(adm);
+    }
+  }
+
+  function onClassChange() {
+    const cls = document.getElementById('selClass').value;
+    const selStudent = document.getElementById('selStudent');
+    const lblProg = document.getElementById('lblClassProgress');
+    document.getElementById('btnViewTranscript').disabled = true;
+
+    if (!cls) {
+      selStudent.innerHTML = '<option value="">-- Select Class First --</option>';
+      lblProg.textContent = '';
+      return;
+    }
+
+    const roster = APP_STATE.studentsByClass[cls] || [];
+    const recordedSet = {};
+    APP_STATE.entries.forEach(function (e) {
+      if (e.className === cls) {
+        recordedSet[e.admissionNo || e.studentName] = true;
+      }
+    });
+
+    let recordedCount = 0;
+    selStudent.innerHTML = '<option value="">-- Select Student (' + roster.length + ') --</option>';
+    roster.forEach(function (st) {
+      const isDone = recordedSet[st.admissionNo] || recordedSet[st.name];
+      if (isDone) recordedCount++;
+      const mark = isDone ? '✓ ' : '';
+      selStudent.innerHTML += '<option value="' + escapeHtml(st.admissionNo) + '" data-name="' + escapeHtml(st.name) + '">' +
+        mark + escapeHtml(st.name) + ' (' + escapeHtml(st.admissionNo) + ')' +
+      '</option>';
+    });
+
+    lblProg.textContent = '(' + recordedCount + '/' + roster.length + ' logged)';
+  }
+
+  function clearFamilyFields() {
+    document.getElementById('selStudent').value = '';
+    document.getElementById('btnViewTranscript').disabled = true;
+    document.getElementById('inpParentName').value = '';
+    document.getElementById('selRelationship').value = 'Mother';
+    document.getElementById('inpPhone').value = '';
+    document.getElementById('inpFeedback').value = '';
+    document.getElementById('chkFollowUp').checked = false;
+  }
+
+  function submitEntry() {
+    const className = document.getElementById('selClass').value;
+    const selStudent = document.getElementById('selStudent');
+    const admissionNo = selStudent.value;
+    const studentName = selStudent.selectedIndex > 0
+      ? selStudent.options[selStudent.selectedIndex].getAttribute('data-name')
+      : '';
+    const parentName = document.getElementById('inpParentName').value.trim();
+
+    if (!className || !admissionNo || !parentName) {
+      showToast('Please select a Class, a Student, and enter the Parent/Guardian name.');
+      return;
+    }
+
+    const btn = document.getElementById('btnSave');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    const payload = {
+      academicYear: APP_STATE.academicYear,
+      conferenceDate: document.getElementById('inpConfDate').value,
+      teacherName: document.getElementById('inpTeacherName').value.trim(),
+      teacherRole: APP_STATE.selectedRole,
+      subjectArea: document.getElementById('inpSubject').value.trim(),
+      className: className,
+      admissionNo: admissionNo,
+      studentName: studentName,
+      parentName: parentName,
+      relationship: document.getElementById('selRelationship').value,
+      phoneOrContact: document.getElementById('inpPhone').value.trim(),
+      feedback: document.getElementById('inpFeedback').value.trim(),
+      followUpNeeded: document.getElementById('chkFollowUp').checked
+    };
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+        btn.textContent = 'Save & add next';
+        APP_STATE.entries = res.entries || [];
+        clearFamilyFields();
+        onClassChange();
+        renderEntries();
+        showToast('Saved! Ready for next family.');
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.textContent = 'Save & add next';
+        showToast('Error: ' + err.message);
+      })
+      .saveParentConferenceEntry(payload);
+  }
+
+  function renderEntries() {
+    const entries = APP_STATE.entries;
+
+    const uniqueClasses = {};
+    const uniqueTeachers = {};
+    let pendingFollowUps = 0;
+
+    entries.forEach(function (e) {
+      uniqueClasses[e.className] = true;
+      uniqueTeachers[e.teacherName] = true;
+      if (e.followUpNeeded && e.followUpStatus !== 'Resolved') pendingFollowUps++;
+    });
+
+    document.getElementById('statParents').textContent = entries.length;
+    document.getElementById('statClasses').textContent = Object.keys(uniqueClasses).length;
+    document.getElementById('statTeachers').textContent = Object.keys(uniqueTeachers).length;
+    document.getElementById('statFollowUps').textContent = pendingFollowUps;
+
+    const fltTeacher = document.getElementById('fltTeacher');
+    const currentTeacherFilter = fltTeacher.value;
+    fltTeacher.innerHTML = '<option value="">All teachers</option>';
+    Object.keys(uniqueTeachers).sort().forEach(function (t) {
+      fltTeacher.innerHTML += '<option value="' + escapeHtml(t) + '">' + escapeHtml(t) + '</option>';
+    });
+    fltTeacher.value = currentTeacherFilter;
+
+    const q = document.getElementById('fltSearch').value.toLowerCase().trim();
+    const tVal = fltTeacher.value;
+    const cVal = document.getElementById('fltClass').value;
+
+    const filtered = entries.filter(function (e) {
+      if (tVal && e.teacherName !== tVal) return false;
+      if (cVal && e.className !== cVal) return false;
+      if (q) {
+        const hay = (e.studentName + ' ' + e.parentName + ' ' + e.feedback + ' ' + e.className).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    const container = document.getElementById('entriesContainer');
+    if (filtered.length === 0) {
+      container.innerHTML = '<div class="pc-empty">No parents recorded matching your filter. When a teacher saves an entry with the form, it shows up here with the student, class and feedback.</div>';
+      return;
+    }
+
+    container.innerHTML = filtered.map(function (e) {
+      const fuBadge = e.followUpNeeded
+        ? (e.followUpStatus === 'Resolved'
+            ? '<span class="pc-badge pc-badge-done" onclick="toggleFollowUp(\'' + e.recordId + '\')">✓ Follow-up Resolved</span>'
+            : '<span class="pc-badge pc-badge-warn" onclick="toggleFollowUp(\'' + e.recordId + '\')">⚠ Follow-up Needed</span>')
+        : '';
+
+      const subjTag = e.subjectArea ? ' &bull; ' + escapeHtml(e.subjectArea) : '';
+      const safeAdm = String(e.admissionNo || '').replace(/'/g, "\\'");
+      const studentNameHtml = safeAdm
+        ? '<a class="student-link" style="font-size: 0.96rem;" onclick="openStudentDrawer(\'' + safeAdm + '\')">' + escapeHtml(e.studentName) + '</a>'
+        : '<strong style="font-size: 0.96rem; color: #0f172a;">' + escapeHtml(e.studentName) + '</strong>';
+
+      return '<div class="pc-entry-item ' + (e.followUpNeeded && e.followUpStatus !== 'Resolved' ? 'followup' : '') + '">' +
+        '<div class="pc-entry-top">' +
+          '<div>' +
+            studentNameHtml + ' ' +
+            '<span class="pc-badge">' + escapeHtml(e.className) + '</span> ' +
+            fuBadge +
+          '</div>' +
+          '<span style="font-size: 0.74rem; color: #64748b;">' + escapeHtml(e.timestamp) + '</span>' +
+        '</div>' +
+        '<div style="font-size: 0.84rem; color: #334155; margin-bottom: 0.35rem;">' +
+          '<strong>Parent:</strong> ' + escapeHtml(e.parentName) + ' (' + escapeHtml(e.relationship) + ')' +
+          (e.phoneOrContact ? ' &bull; ' + escapeHtml(e.phoneOrContact) : '') +
+        '</div>' +
+        (e.feedback ? '<div style="font-size: 0.85rem; color: #1e293b; background: #f8fafc; padding: 0.5rem 0.65rem; border-radius: 6px; margin-bottom: 0.35rem;">' + escapeHtml(e.feedback) + '</div>' : '') +
+        '<div style="font-size: 0.75rem; color: #64748b;">Logged by <strong>' + escapeHtml(e.teacherName) + '</strong> (' + escapeHtml(e.teacherRole) + subjTag + ')</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function toggleFollowUp(recordId) {
+    google.script.run
+      .withSuccessHandler(function (res) {
+        const item = APP_STATE.entries.find(function (x) { return x.recordId === recordId; });
+        if (item) item.followUpStatus = res.newStatus;
+        renderEntries();
+        showToast('Follow-up marked as ' + res.newStatus);
+      })
+      .toggleParentFollowUpStatus(recordId);
+  }
+
+  function downloadCsv() {
+    if (!APP_STATE.entries.length) {
+      showToast('No records to export yet.');
+      return;
+    }
+    const headers = ['RecordID','AcademicYear','Term','ConferenceDate','ClassName','AdmissionNo','StudentName','ParentName','Relationship','PhoneOrContact','TeacherName','TeacherRole','SubjectArea','Feedback','FollowUpNeeded','FollowUpStatus','Timestamp'];
+    const rows = [headers.join(',')];
+
+    APP_STATE.entries.forEach(function (e) {
+      const line = headers.map(function (h) {
+        const key = h.charAt(0).toLowerCase() + h.slice(1);
+        const val = String(e[key] !== undefined ? e[key] : '').replace(/"/g, '""');
+        return '"' + val + '"';
+      });
+      rows.push(line.join(','));
+    });
+
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Parent_Conference_' + APP_STATE.term.replace(/\s+/g, '_') + '.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('pcToast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(function () { el.style.display = 'none'; }, 3200);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    table.ledger td { vertical-align: middle; }
+    .status-pill.pending { background: var(--yellow-bg); color: var(--yellow-text); }
+    .status-pill.approved { background: var(--green-bg); color: var(--green-text); }
+    .status-pill.sent { background: var(--blue-bg); color: var(--blue-text); }
+    .status-pill.opened { background: #dcfce7; color: #15803d; font-weight: 600; }
+    .status-pill.failed { background: var(--red-bg); color: var(--red-text); }
+    
+    .tracking-meta {
+      font-size: 0.78rem;
+      color: #475569;
+      line-height: 1.45;
+    }
+    .tracking-meta .opened-time {
+      color: #15803d;
+      font-weight: 600;
+    }
+    .tracking-meta .sent-time {
+      color: #64748b;
+    }
+    .group-stats {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: #475569;
+      margin-left: 10px;
+    }
+
+    .btn-small {
+      background: var(--gray-bg);
+      color: var(--gray-text);
+      border: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      cursor: pointer;
+      margin-right: 6px;
+      margin-bottom: 4px;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.2s ease-in-out;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    /* Enhanced Test Send Button Feedback */
+    .btn-test-send {
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 500;
+    }
+    .btn-test-send:hover {
+      background: #cbd5e1;
+      color: #0f172a;
+      transform: translateY(-1px);
+    }
+    .btn-test-send:active {
+      transform: translateY(0);
+      background: #94a3b8;
+    }
+    .btn-test-send:disabled {
+      opacity: 0.75;
+      cursor: wait;
+      transform: none;
+    }
+
+    /* Single Student Approve & Send Button */
+    .btn-single-send {
+      background: #16a34a;
+      color: #ffffff;
+      font-weight: 500;
+    }
+    .btn-single-send:hover {
+      background: #15803d;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .btn-single-send:active {
+      transform: translateY(0);
+      background: #166534;
+    }
+    .btn-single-send:disabled {
+      opacity: 0.7;
+      cursor: wait;
+      transform: none;
+    }
+
+    .btn-preview {
+      background: #2b2b5c;
+      color: #ffffff;
+    }
+    .btn-preview:hover {
+      background: #1e1e42;
+    }
+
+    .btn-approve {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-approve:hover {
+      background: #1d4ed8;
+    }
+    .btn-send {
+      display: block;
+      width: 100%;
+      max-width: 420px;
+      margin-top: 14px;
+      padding: 12px 22px;
+      font-size: 0.95rem;
+    }
+    .test-send-box {
+      border: 1px dashed var(--rule);
+      border-radius: 8px;
+      padding: 16px;
+      margin: 18px 0;
+    }
+    .test-send-box input[type=email] { width: 320px; margin-right: 8px; display: inline-block; }
+    .group-header {
+      font-weight: 600;
+      margin: 26px 0 10px 0;
+      font-size: 1.05rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .action-row {
+      margin-top: 14px;
+      padding: 16px;
+      background: var(--bg-sidebar);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Report Card Preview Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+    }
+    .modal-container {
+      background: #ffffff;
+      width: 90%;
+      max-width: 950px;
+      height: 90vh;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .modal-header {
+      padding: 12px 20px;
+      background: #2b2b5c;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 { margin: 0; font-size: 1.1rem; }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 1.5rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-body {
+      flex-grow: 1;
+      padding: 0;
+      background: #f1f5f9;
+    }
+    .modal-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <h1 style="margin:0;">Review & send report cards</h1>
+      <button class="btn-small" onclick="loadQueue()" style="font-weight:600;">↻ Refresh status</button>
+    </div>
+
+    <div class="test-send-box">
+      <strong>Test send</strong> — send any single report card below to an address you choose, before approving or sending anything to real parents.
+      <br><br>
+      <input type="email" id="test-email" placeholder="your.email@blackrhinoacademy.com" value="nyachangula.josephat@blackrhinoacademy.com">
+      <span style="color:var(--ink-muted);font-size:0.83rem;">Click "Test send" next to any report card in the table below.</span>
+    </div>
+
+    <div id="queue-area">Loading queue…</div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+<!-- Modal Preview -->
+<div id="preview-modal" class="modal-overlay">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3 id="modal-title">Student Report Card Preview</h3>
+      <button class="modal-close" onclick="closePreviewModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <iframe id="modal-iframe" class="modal-iframe"></iframe>
+    </div>
+  </div>
+</div>
+
+  <script>
+    function loadQueue() {
+      const area = document.getElementById('queue-area');
+      area.innerHTML = '<div style="padding:15px; color:#64748b;">Loading report cards queue…</div>';
+
+      google.script.run
+        .withSuccessHandler(function(reports) {
+          renderQueue(reports);
+        })
+        .withFailureHandler(function(err) {
+          area.innerHTML = '<div style="padding:15px; color:red; background:#fee2e2; border-radius:6px;">' +
+            '<strong>Error loading report queue:</strong><br>' + (err.message || String(err)) +
+            '<br><br><button onclick="loadQueue()" style="padding:6px 12px; cursor:pointer;">Retry</button>' +
+            '</div>';
+        })
+        .getReportsAwaitingReview();
+    }
+
+    function groupBy(reports, keyFn) {
+      const groups = {};
+      (reports || []).forEach(function(r) {
+        const key = keyFn(r);
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(r);
+      });
+      return groups;
+    }
+
+    function safeId(str) {
+      return String(str || '').replace(/[^a-zA-Z0-9]/g, '');
+    }
+
+    function renderQueue(reports) {
+      const area = document.getElementById('queue-area');
+
+      if (!reports || reports.length === 0) {
+        area.innerHTML = '<div style="padding:20px; background:#f8fafc; border-radius:8px; color:#64748b;">No report cards awaiting review right now. Generate report cards first from the left menu.</div>';
+        return;
+      }
+
+      const groups = groupBy(reports, function(r) { 
+        return (r.className || 'General') + '|||' + (r.term || 'Term 1'); 
+      });
+      let html = '';
+
+      Object.keys(groups).forEach(function(groupKey) {
+        const parts = groupKey.split('|||');
+        const className = parts[0];
+        const term = parts[1];
+        const groupReports = groups[groupKey];
+        const gid = safeId(className + term);
+
+        const sentCount = groupReports.filter(function(r) { return r.status === 'Sent' || r.status === 'Opened'; }).length;
+        const openedCount = groupReports.filter(function(r) { return r.status === 'Opened' || r.openedAt; }).length;
+        const statsBadge = sentCount > 0
+          ? '<span class="group-stats">' + sentCount + '/' + groupReports.length + ' sent · <strong>' + openedCount + ' opened</strong></span>'
+          : '';
+
+        html += '<div class="group-header">' +
+          '<div>' + className + ' — ' + term + ' (' + groupReports.length + ' students)</div>' +
+          statsBadge +
+          '</div>';
+        html += '<table class="ledger"><tr><th>Student / Adm</th><th>Status</th><th>Delivery & Read Receipt</th><th>Actions</th></tr>';
+
+        groupReports.forEach(function(r) {
+          let pillClass = 'pending';
+          let statusLabel = r.status;
+          if (r.status === 'Opened' || r.openedAt) {
+            pillClass = 'opened';
+            statusLabel = 'Opened by Parent';
+          } else if (r.status === 'Sent') {
+            pillClass = 'sent';
+          } else if (r.status === 'Approved') {
+            pillClass = 'approved';
+          } else if (r.status === 'Failed') {
+            pillClass = 'failed';
+          }
+
+          let trackingHtml = '<span style="color:#94a3b8;">Not sent yet</span>';
+          if (r.openedAt) {
+            const countText = r.openCount > 1 ? ' (' + r.openCount + '×)' : '';
+            trackingHtml = '<div class="tracking-meta">' +
+              '<div class="opened-time">✓ Opened: ' + r.openedAt + countText + '</div>' +
+              (r.sentAt ? '<div class="sent-time">Sent: ' + r.sentAt + '</div>' : '') +
+              '</div>';
+          } else if (r.sentAt) {
+            trackingHtml = '<div class="tracking-meta">' +
+              '<div class="sent-time">Sent: ' + r.sentAt + '</div>' +
+              '<div style="color:#94a3b8;">Awaiting parent open</div>' +
+              '</div>';
+          } else if (r.status === 'Failed') {
+            trackingHtml = '<span style="color:#b91c1c;font-size:0.78rem;">Delivery failed — check parent email</span>';
+          }
+
+          const displayName = r.studentName || ('Student #' + r.admissionNo);
+          const isAlreadySent = (r.status === 'Sent' || r.status === 'Opened' || r.openedAt);
+          const singleBtnLabel = isAlreadySent ? 'Resend to Parent' : 'Approve & Send';
+          
+          html += '<tr id="row-' + gid + '-' + r.admissionNo + '">' +
+            '<td><strong>' + displayName + '</strong> <span style="font-size:0.8rem; color:#64748b;">(' + r.admissionNo + ')</span></td>' +
+            '<td><span class="pill status-pill ' + pillClass + '">' + statusLabel + '</span></td>' +
+            '<td>' + trackingHtml + '</td>' +
+            '<td>' +
+              '<button class="btn-small btn-preview" onclick="openPreviewModal(\'' + r.admissionNo + '\', \'' + escapeQuotes(className) + '\', \'' + escapeQuotes(term) + '\', \'' + escapeQuotes(displayName) + '\')">Preview Card</button>' +
+              '<a href="' + (r.pdfUrl || '#') + '" target="_blank" class="btn-small">View PDF</a>' +
+              '<button class="btn-small btn-test-send" onclick="testSend(\'' + r.admissionNo + '\', \'' + escapeQuotes(className) + '\', \'' + escapeQuotes(term) + '\', this)">Test send</button>' +
+              '<button class="btn-small btn-single-send" onclick="approveAndSendSingle(\'' + r.admissionNo + '\', \'' + escapeQuotes(className) + '\', \'' + escapeQuotes(term) + '\', \'' + escapeQuotes(displayName) + '\', this)">' + singleBtnLabel + '</button>' +
+            '</td>' +
+            '</tr>';
+        });
+        html += '</table>';
+
+        html += '<div class="action-row">' +
+          '<span>Clicking send will email PDFs with read-receipt tracking to parent emails for ' + className + ' (' + term + ').</span>' +
+          '<button class="btn-approve" onclick="approveAndSendClass(\'' + escapeQuotes(className) + '\', \'' + escapeQuotes(term) + '\', this)">Approve & Send All for ' + className + '</button>' +
+          '</div>';
+      });
+
+      area.innerHTML = html;
+    }
+
+    function approveAndSendClass(className, term, btnEl) {
+      if (!confirm('Are you sure you want to approve and send report cards to parents for ' + className + ' (' + term + ')?')) {
+        return;
+      }
+
+      btnEl.disabled = true;
+      btnEl.textContent = 'Sending emails...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          alert(res.message || ('Report cards sent successfully for ' + className + '!'));
+          loadQueue();
+        })
+        .withFailureHandler(function(err) {
+          btnEl.disabled = false;
+          btnEl.textContent = 'Approve & Send All for ' + className;
+          alert('Failed to send report cards: ' + (err.message || String(err)));
+        })
+        .approveAndSendClassReports(className, term);
+    }
+
+    function approveAndSendSingle(admissionNo, className, term, studentName, btnEl) {
+      if (!confirm('Approve and send the official report card with read-receipt tracking to ' + studentName + '\'s parent?')) {
+        return;
+      }
+
+      const originalText = btnEl.textContent;
+      btnEl.disabled = true;
+      btnEl.textContent = 'Sending...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          alert(res.message || ('Report card approved and sent to ' + studentName + '\'s parent!'));
+          loadQueue();
+        })
+        .withFailureHandler(function(err) {
+          btnEl.disabled = false;
+          btnEl.textContent = originalText;
+          alert('Failed to send report card: ' + (err.message || String(err)));
+        })
+        .approveAndSendSingleReport(admissionNo, className, term);
+    }
+
+    function escapeQuotes(str) {
+      return (str || '').replace(/'/g, "\\'");
+    }
+
+    function openPreviewModal(admissionNo, className, term, studentName) {
+      const modal = document.getElementById('preview-modal');
+      const title = document.getElementById('modal-title');
+      const iframe = document.getElementById('modal-iframe');
+
+      title.textContent = studentName + ' — Report Card Preview (' + className + ' | ' + term + ')';
+      
+      iframe.contentWindow.document.open();
+      iframe.contentWindow.document.write('<div style="font-family:sans-serif;padding:30px;text-align:center;">Loading report card preview…</div>');
+      iframe.contentWindow.document.close();
+      
+      modal.style.display = 'flex';
+
+      google.script.run
+        .withSuccessHandler(function(htmlContent) {
+          iframe.contentWindow.document.open();
+          iframe.contentWindow.document.write(htmlContent);
+          iframe.contentWindow.document.close();
+        })
+        .withFailureHandler(function(err) {
+          iframe.contentWindow.document.open();
+          iframe.contentWindow.document.write('<div style="font-family:sans-serif;padding:30px;color:red;">Failed to load preview: ' + (err.message || String(err)) + '</div>');
+          iframe.contentWindow.document.close();
+        })
+        .getSingleStudentHtmlReportCard(admissionNo, className, term);
+    }
+
+    function closePreviewModal() {
+      document.getElementById('preview-modal').style.display = 'none';
+    }
+
+    function testSend(admissionNo, className, term, btnEl) {
+      const testEmail = document.getElementById('test-email').value.trim();
+      if (!testEmail || !testEmail.includes('@')) {
+        alert('Enter a valid test email address in the box at the top first.');
+        return;
+      }
+
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Sending...';
+      }
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = 'Test send';
+          }
+          alert('Test email successfully sent to ' + testEmail);
+        })
+        .withFailureHandler(function(err) {
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = 'Test send';
+          }
+          alert('Test send failed: ' + (err.message || String(err)));
+        })
+        .sendSingleTestReportCard(admissionNo, className, term, testEmail);
+    }
+
+    // Load initial queue
+    loadQueue();
+  </script>
+
+</body>
+</html>

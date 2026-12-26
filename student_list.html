@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    .field-row { display: flex; gap: 14px; margin-bottom: 18px; align-items: flex-end; }
+    select { min-width: 220px; }
+    .btn-small {
+      background: var(--gray-bg);
+      color: var(--gray-text);
+      border: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      cursor: pointer;
+      margin-right: 6px;
+    }
+    .btn-profile {
+      background: #e0e7ff;
+      color: #1e40af;
+      font-weight: 600;
+    }
+    .btn-profile:hover {
+      background: #c7d2fe;
+    }
+    .status-pill.active { background: var(--green-bg); color: var(--green-text); }
+    .status-pill.withdrawn { background: var(--red-bg); color: var(--red-text); }
+    .house-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .house-pill.python { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .house-pill.sharks { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .house-pill.eagle  { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .house-pill.none   { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+    .form-panel {
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 20px;
+      margin: 16px 0 24px 0;
+      display: none;
+    }
+    .form-panel.open { display: block; }
+    .field-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .subject-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.02);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+    }
+    .conditional-box { display: none; }
+    .conditional-box.open { display: block; }
+    .hint {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+    .table-responsive {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 20px 0 10px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .avatar-img {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--rule);
+    }
+    .avatar-placeholder {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+    <h1>Students</h1>
+
+    <div class="field-row">
+      <div>
+        <label>Class</label>
+        <select id="class-select" onchange="loadStudents()">
+          <option value="">— Select class —</option>
+          <? classes.forEach(function(c) { ?>
+            <option value="<?= c ?>"><?= c ?></option>
+          <? }); ?>
+        </select>
+      </div>
+    </div>
+
+    <!-- EDIT FORM PANEL -->
+    <div class="form-panel" id="edit-form-panel">
+      <h2>Edit student</h2>
+      <input type="hidden" id="e-original-admission-no">
+
+      <!-- EDIT PHOTO FIELD -->
+      <div class="field-row-2">
+        <div>
+          <label>Update Student Photo (Optional)</label>
+          <input type="file" id="e-photo" accept="image/*" onchange="previewEditPhoto(this)">
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div id="e-photo-container"></div>
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div>
+          <label>Admission No</label>
+          <input type="text" id="e-admission-no">
+        </div>
+        <div>
+          <label>Date joined</label>
+          <input type="date" id="e-date-joined">
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div>
+          <label>First name</label>
+          <input type="text" id="e-first">
+        </div>
+        <div>
+          <label>Last name</label>
+          <input type="text" id="e-last">
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div>
+          <label>Date of birth</label>
+          <input type="date" id="e-dob">
+        </div>
+        <div>
+          <label>Gender</label>
+          <select id="e-gender">
+            <option value="">—</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div>
+          <label>Nationality</label>
+          <input type="text" id="e-nationality">
+        </div>
+        <div>
+          <label>Class</label>
+          <select id="e-class" onchange="onEditClassChange()">
+            <? classes.forEach(function(c) { ?>
+              <option value="<?= c ?>"><?= c ?></option>
+            <? }); ?>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div>
+          <label>School House</label>
+          <select id="e-house">
+            <option value="">— Select house —</option>
+            <option value="Python">🐍 Python</option>
+            <option value="Sharks">🦈 Sharks</option>
+            <option value="Eagle">🦅 Eagle</option>
+          </select>
+        </div>
+        <div>
+          <label>Student type (Day / Boarder)</label>
+          <select id="e-student-type">
+            <option value="">— Select status —</option>
+            <option value="Day">Day</option>
+            <option value="Boarder">Boarder</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div>
+          <label>Location / Residence</label>
+          <input type="text" id="e-location" placeholder="e.g. Karatu, Arusha">
+        </div>
+        <div>
+          <label>Birth Certificate Copy</label>
+          <select id="e-birth-cert">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div>
+          <label>Student School Email</label>
+          <input type="email" id="e-student-email" placeholder="student@school.org">
+        </div>
+        <div></div>
+      </div>
+
+      <!-- CONSENTS (PHOTO & TRANSPORT) -->
+      <div class="field-row-2">
+        <div>
+          <label>Photo Consent Signed</label>
+          <select id="e-photo-consent">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+        <div>
+          <label>Transport Consent Signed</label>
+          <select id="e-transport-consent">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ALLERGY & MEDICAL DETAILS -->
+      <div class="field-row-2">
+        <div>
+          <label>Has Allergy / Medical Condition?</label>
+          <select id="e-has-allergy" onchange="toggleEditAllergyDetails()">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+        <div id="e-allergy-box" class="conditional-box">
+          <label>List Allergy / Medical Condition</label>
+          <input type="text" id="e-allergy-details" placeholder="e.g., Peanuts, Asthma">
+        </div>
+      </div>
+
+      <!-- SCHOOL TRANSPORT & TIMING -->
+      <div class="field-row-2">
+        <div>
+          <label>Uses School Transport?</label>
+          <select id="e-transport" onchange="toggleEditTransportTiming()">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+        <div id="e-transport-box" class="conditional-box">
+          <label>Transport Option</label>
+          <select id="e-transport-timing">
+            <option value="Both">Both (Morning & Afternoon)</option>
+            <option value="Morning">Morning only</option>
+            <option value="Afternoon">Afternoon only</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- SUBJECT ENROLLMENT AREA FOR YEARS 10-13 -->
+      <div id="e-subjects-area"></div>
+
+      <!-- PARENT 1 CONTACT DETAILS -->
+      <div class="section-title">Parent / Primary Guardian 1 Details</div>
+      <div class="field-row-2">
+        <div>
+          <label>Parent 1 Full Name</label>
+          <input type="text" id="e-parent-name-1" placeholder="e.g. John Doe">
+        </div>
+        <div>
+          <label>Parent 1 Email</label>
+          <input type="email" id="e-parent-email">
+        </div>
+      </div>
+      <div class="field-row-2">
+        <div>
+          <label>Parent 1 Phone Number</label>
+          <input type="tel" id="e-parent-phone" placeholder="+255 ...">
+        </div>
+        <div></div>
+      </div>
+
+      <!-- PARENT 2 CONTACT DETAILS -->
+      <div class="section-title">Parent / Secondary Guardian 2 Details (Optional)</div>
+      <div class="field-row-2">
+        <div>
+          <label>Parent 2 Full Name</label>
+          <input type="text" id="e-parent-name-2" placeholder="e.g. Jane Doe">
+        </div>
+        <div>
+          <label>Parent 2 Email</label>
+          <input type="email" id="e-parent-email-2">
+        </div>
+      </div>
+      <div class="field-row-2">
+        <div>
+          <label>Parent 2 Phone Number</label>
+          <input type="tel" id="e-parent-phone-2" placeholder="+255 ...">
+        </div>
+        <div></div>
+      </div>
+
+      <!-- EMERGENCY CONTACT DETAILS -->
+      <div class="section-title">Emergency Contact</div>
+      <div class="field-row-2">
+        <div>
+          <label>Emergency Contact Name</label>
+          <input type="text" id="e-emergency-name" placeholder="Contact person name">
+        </div>
+        <div>
+          <label>Emergency Contact Phone</label>
+          <input type="tel" id="e-emergency-phone" placeholder="+255 ...">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="submitEdit()" id="e-submit-btn" style="margin-top: 15px;">Save changes</button>
+      <button class="btn btn-outline" onclick="closeEditForm()" style="margin-top: 15px;">Cancel</button>
+      <div id="e-result" class="result-box"></div>
+    </div>
+
+    <div id="students-area"></div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+  <script>
+    let currentClassName = '';
+    let currentStudents = [];
+    let editPhotoBase64 = '';
+
+    const ALL_SENIOR_SUBJECTS = [
+      'English',
+      'Coordinated Science',
+      'Core Mathematics',
+      'Extended Mathematics',
+      'Business',
+      'Computer Science',
+      'French',
+      'History',
+      'Global Perspectives',
+      'Economics',
+      'Physical Education (P.E)'
+    ];
+
+    const ENROLLMENT_REQUIRED_CLASSES = ['Year 10', 'Year 11', 'AS Level', 'A Level', 'Year 12', 'Year 13'];
+
+    function formatHouseBadge(house) {
+      const h = String(house || '').trim();
+      if (h === 'Python') return '<span class="house-pill python">🐍 Python</span>';
+      if (h === 'Sharks') return '<span class="house-pill sharks">🦈 Sharks</span>';
+      if (h === 'Eagle')  return '<span class="house-pill eagle">🦅 Eagle</span>';
+      return '<span class="house-pill none">Unassigned</span>';
+    }
+
+    function previewEditPhoto(input) {
+      const file = input.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          editPhotoBase64 = e.target.result;
+          document.getElementById('e-photo-container').innerHTML = '<img class="avatar-img" src="' + editPhotoBase64 + '">';
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function toggleEditAllergyDetails() {
+      const hasAllergy = document.getElementById('e-has-allergy').value;
+      const box = document.getElementById('e-allergy-box');
+      if (hasAllergy === 'Yes') {
+        box.classList.add('open');
+      } else {
+        box.classList.remove('open');
+        document.getElementById('e-allergy-details').value = '';
+      }
+    }
+
+    function toggleEditTransportTiming() {
+      const usesTransport = document.getElementById('e-transport').value;
+      const box = document.getElementById('e-transport-box');
+      if (usesTransport === 'Yes') {
+        box.classList.add('open');
+      } else {
+        box.classList.remove('open');
+      }
+    }
+
+    function parseAdmissionNo(adm) {
+      if (!adm) return 0;
+      const match = String(adm).match(/\d+/);
+      return match ? parseInt(match[0], 10) : 0;
+    }
+
+    function sortStudentsByAdmission(students) {
+      return students.sort(function(a, b) {
+        const numA = parseAdmissionNo(a.admissionNo);
+        const numB = parseAdmissionNo(b.admissionNo);
+        if (numA !== numB) return numA - numB;
+        return String(a.admissionNo).localeCompare(String(b.admissionNo));
+      });
+    }
+
+    function loadStudents() {
+      currentClassName = document.getElementById('class-select').value;
+      const area = document.getElementById('students-area');
+      closeEditForm();
+
+      area.innerHTML = 'Loading…';
+
+      google.script.run
+        .withSuccessHandler(function(students) {
+          if (!currentClassName && (!students || students.length === 0)) {
+            area.innerHTML = '';
+            return;
+          }
+          currentStudents = sortStudentsByAdmission(students || []);
+          renderStudents(currentStudents);
+        })
+        .withFailureHandler(function(err) {
+          area.innerHTML = '<div class="result-box error" style="display:block;">' + (err.message || String(err)) + '</div>';
+        })
+        .getStudentsForClass(currentClassName);
+    }
+
+    function renderStudents(students) {
+      const area = document.getElementById('students-area');
+
+      if (!students || students.length === 0) {
+        const label = currentClassName ? currentClassName : 'the school';
+        area.innerHTML = '<div class="empty-state">No students found in ' + label + '.</div>';
+        return;
+      }
+
+      let html = '<div class="table-responsive"><table class="ledger"><tr>' +
+        '<th>Photo</th>' +
+        '<th>Adm No</th>' +
+        '<th>Student</th>' +
+        '<th>House</th>' +
+        '<th>Student Email</th>' +
+        '<th>Class</th>' +
+        '<th>Joined</th>' +
+        '<th>Type</th>' +
+        '<th>Location</th>' +
+        '<th>Medical</th>' +
+        '<th>Birth Cert</th>' +
+        '<th>Photo Consent</th>' +
+        '<th>Transport Consent</th>' +
+        '<th>Transport</th>' +
+        '<th>Parent 1 Contact</th>' +
+        '<th>Parent 2 Contact</th>' +
+        '<th>Emergency Contact</th>' +
+        '<th>Status</th>' +
+        '<th>Actions</th>' +
+        '</tr>';
+
+      students.forEach(function(s) {
+        const initials = (s.firstName ? s.firstName.charAt(0) : '') + (s.lastName ? s.lastName.charAt(0) : '');
+        const avatarHtml = s.photoUrl 
+          ? '<img class="avatar-img" src="' + s.photoUrl + '">'
+          : '<div class="avatar-placeholder">' + initials + '</div>';
+
+        let p1Info = [];
+        if (s.parentName1) p1Info.push('<strong>' + s.parentName1 + '</strong>');
+        if (s.parentEmail) p1Info.push(s.parentEmail);
+        if (s.parentPhone) p1Info.push(s.parentPhone);
+        const p1Str = p1Info.length > 0 ? p1Info.join('<br>') : '—';
+
+        let p2Info = [];
+        if (s.parentName2) p2Info.push('<strong>' + s.parentName2 + '</strong>');
+        if (s.parentEmail2) p2Info.push(s.parentEmail2);
+        if (s.parentPhone2) p2Info.push(s.parentPhone2);
+        const p2Str = p2Info.length > 0 ? p2Info.join('<br>') : '—';
+
+        let emInfo = [];
+        if (s.emergencyName) emInfo.push('<strong>' + s.emergencyName + '</strong>');
+        if (s.emergencyPhone) emInfo.push(s.emergencyPhone);
+        const emStr = emInfo.length > 0 ? emInfo.join('<br>') : '—';
+
+        const medicalStr = s.hasAllergy === 'Yes' 
+          ? '<span style="color:#b91c1c;font-weight:600;">Yes (' + (s.allergyDetails || 'Details unspecified') + ')</span>'
+          : 'No';
+
+        const transportStr = s.schoolTransport === 'Yes'
+          ? 'Yes (' + (s.transportTiming || 'Both') + ')'
+          : 'No';
+
+        const safeAdm = String(s.admissionNo || '').replace(/'/g, "\\'");
+
+        html += '<tr>' +
+          '<td>' + avatarHtml + '</td>' +
+          '<td>' + s.admissionNo + '</td>' +
+          '<td><a class="student-link" onclick="openStudentDrawer(\'' + safeAdm + '\')">' + s.firstName + ' ' + s.lastName + '</a></td>' +
+          '<td>' + formatHouseBadge(s.house) + '</td>' +
+          '<td><small>' + (s.studentEmail || '—') + '</small></td>' +
+          '<td>' + (s.className || '—') + '</td>' +
+          '<td>' + (s.dateJoined || '—') + '</td>' +
+          '<td>' + (s.studentType || '—') + '</td>' +
+          '<td>' + (s.location || '—') + '</td>' +
+          '<td>' + medicalStr + '</td>' +
+          '<td>' + (s.birthCertificate || 'No') + '</td>' +
+          '<td>' + (s.photoConsent || 'No') + '</td>' +
+          '<td>' + (s.transportConsent || 'No') + '</td>' +
+          '<td>' + transportStr + '</td>' +
+          '<td><small>' + p1Str + '</small></td>' +
+          '<td><small>' + p2Str + '</small></td>' +
+          '<td><small>' + emStr + '</small></td>' +
+          '<td><span class="pill status-pill ' + (s.status === 'Active' ? 'active' : 'withdrawn') + '">' + s.status + '</span></td>' +
+          '<td style="white-space:nowrap;">' +
+            '<button class="btn-small btn-profile" onclick="openStudentDrawer(\'' + safeAdm + '\')">Profile</button>' +
+            '<button class="btn-small" onclick=\'openEditForm(' + JSON.stringify(s).replace(/'/g, "&#39;") + ')\'>Edit</button>' +
+            (s.status === 'Active'
+              ? '<button class="btn-small" onclick="withdraw(\'' + safeAdm + '\')">Withdraw</button>'
+              : '<button class="btn-small" onclick="reactivate(\'' + safeAdm + '\')">Reactivate</button>') +
+          '</td>' +
+          '</tr>';
+      });
+
+      html += '</table></div>';
+      area.innerHTML = html;
+    }
+
+    function renderEditSubjectCheckboxes(className, availableSubjects, enrolledSubjects) {
+      const area = document.getElementById('e-subjects-area');
+      if (ENROLLMENT_REQUIRED_CLASSES.indexOf(className) === -1) {
+        area.innerHTML = '';
+        return;
+      }
+
+      const subjectList = (availableSubjects && availableSubjects.length > 0) ? availableSubjects : ALL_SENIOR_SUBJECTS;
+      
+      const enrolledNormalized = (enrolledSubjects || []).map(function(s) {
+        return String(s).trim().toLowerCase();
+      });
+
+      let html = '<label><strong>Enrolled subjects for ' + className + ':</strong></label>';
+      html += '<div class="subject-grid">';
+      subjectList.forEach(function(s) {
+        const isChecked = enrolledNormalized.indexOf(String(s).trim().toLowerCase()) !== -1 ? 'checked' : '';
+        html += '<label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;color:var(--ink);font-size:0.88rem;cursor:pointer;">' +
+          '<input type="checkbox" class="e-subject-checkbox" value="' + s + '" ' + isChecked + '> ' + s +
+          '</label>';
+      });
+      html += '</div>';
+      area.innerHTML = html;
+    }
+
+    function loadStudentSubjectCheckboxes(className, admissionNo) {
+      const area = document.getElementById('e-subjects-area');
+      if (ENROLLMENT_REQUIRED_CLASSES.indexOf(className) === -1) {
+        area.innerHTML = '';
+        return;
+      }
+
+      area.innerHTML = '<p class="hint">Loading student subject choices…</p>';
+
+      google.script.run
+        .withSuccessHandler(function(data) {
+          let avail = (data && data.classSubjects && data.classSubjects.length > 0) ? data.classSubjects : ALL_SENIOR_SUBJECTS;
+          
+          const hasPE = avail.some(function(s) {
+            return String(s).toLowerCase().indexOf('physical education') !== -1 || String(s).toLowerCase().indexOf('p.e') !== -1;
+          });
+          if (!hasPE) {
+            avail.push('Physical Education (P.E)');
+          }
+
+          const enrolled = (data && data.enrolledSubjects) ? data.enrolledSubjects : [];
+          renderEditSubjectCheckboxes(className, avail, enrolled);
+        })
+        .withFailureHandler(function() {
+          renderEditSubjectCheckboxes(className, ALL_SENIOR_SUBJECTS, []);
+        })
+        .getStudentEnrollmentData(className, admissionNo);
+    }
+
+    function onEditClassChange() {
+      const className = document.getElementById('e-class').value;
+      const admissionNo = document.getElementById('e-admission-no').value;
+      loadStudentSubjectCheckboxes(className, admissionNo);
+    }
+
+    function openEditForm(student) {
+      editPhotoBase64 = '';
+      document.getElementById('e-photo').value = '';
+
+      const initials = (student.firstName ? student.firstName.charAt(0) : '') + (student.lastName ? student.lastName.charAt(0) : '');
+      const photoHtml = student.photoUrl 
+        ? '<img class="avatar-img" src="' + student.photoUrl + '">'
+        : '<div class="avatar-placeholder">' + initials + '</div>';
+      document.getElementById('e-photo-container').innerHTML = photoHtml;
+
+      document.getElementById('e-original-admission-no').value = student.admissionNo;
+      document.getElementById('e-admission-no').value = student.admissionNo;
+      document.getElementById('e-date-joined').value = student.dateJoined || '';
+      document.getElementById('e-first').value = student.firstName;
+      document.getElementById('e-last').value = student.lastName;
+      document.getElementById('e-dob').value = student.dob;
+      document.getElementById('e-gender').value = student.gender || '';
+      document.getElementById('e-nationality').value = student.nationality || '';
+      document.getElementById('e-class').value = student.className || currentClassName;
+      document.getElementById('e-house').value = student.house || '';
+      document.getElementById('e-student-type').value = student.studentType || '';
+      document.getElementById('e-location').value = student.location || '';
+      document.getElementById('e-birth-cert').value = student.birthCertificate || 'No';
+      document.getElementById('e-photo-consent').value = student.photoConsent || 'No';
+      document.getElementById('e-transport-consent').value = student.transportConsent || 'No';
+      document.getElementById('e-student-email').value = student.studentEmail || '';
+      document.getElementById('e-has-allergy').value = student.hasAllergy || 'No';
+      document.getElementById('e-allergy-details').value = student.allergyDetails || '';
+      document.getElementById('e-transport').value = student.schoolTransport || 'No';
+      document.getElementById('e-transport-timing').value = student.transportTiming || 'Both';
+      document.getElementById('e-parent-name-1').value = student.parentName1 || '';
+      document.getElementById('e-parent-email').value = student.parentEmail || '';
+      document.getElementById('e-parent-phone').value = student.parentPhone || '';
+      document.getElementById('e-parent-name-2').value = student.parentName2 || '';
+      document.getElementById('e-parent-email-2').value = student.parentEmail2 || '';
+      document.getElementById('e-parent-phone-2').value = student.parentPhone2 || '';
+      document.getElementById('e-emergency-name').value = student.emergencyName || '';
+      document.getElementById('e-emergency-phone').value = student.emergencyPhone || '';
+
+      toggleEditAllergyDetails();
+      toggleEditTransportTiming();
+
+      document.getElementById('e-result').className = 'result-box';
+      document.getElementById('e-result').removeAttribute('style');
+      
+      loadStudentSubjectCheckboxes(student.className || currentClassName, student.admissionNo);
+
+      document.getElementById('edit-form-panel').classList.add('open');
+      window.scrollTo(0, 0);
+    }
+
+    function closeEditForm() {
+      document.getElementById('edit-form-panel').classList.remove('open');
+    }
+
+    function submitEdit() {
+      const btn = document.getElementById('e-submit-btn');
+      const resultBox = document.getElementById('e-result');
+
+      const originalAdmissionNo = document.getElementById('e-original-admission-no').value;
+      const newAdmissionNo = document.getElementById('e-admission-no').value.trim();
+      const firstName = document.getElementById('e-first').value.trim();
+      const lastName = document.getElementById('e-last').value.trim();
+
+      if (!newAdmissionNo || !firstName || !lastName) {
+        resultBox.className = 'result-box error';
+        resultBox.textContent = 'Admission No, First name, and Last name are required.';
+        return;
+      }
+
+      const updatedData = {
+        admissionNo: newAdmissionNo,
+        dateJoined: document.getElementById('e-date-joined').value,
+        firstName: firstName,
+        lastName: lastName,
+        dob: document.getElementById('e-dob').value,
+        gender: document.getElementById('e-gender').value,
+        nationality: document.getElementById('e-nationality').value,
+        className: document.getElementById('e-class').value,
+        house: document.getElementById('e-house').value,
+        studentType: document.getElementById('e-student-type').value,
+        location: document.getElementById('e-location').value,
+        photoBase64: editPhotoBase64,
+        birthCertificate: document.getElementById('e-birth-cert').value,
+        photoConsent: document.getElementById('e-photo-consent').value,
+        transportConsent: document.getElementById('e-transport-consent').value,
+        studentEmail: document.getElementById('e-student-email').value,
+        hasAllergy: document.getElementById('e-has-allergy').value,
+        allergyDetails: document.getElementById('e-allergy-details').value,
+        schoolTransport: document.getElementById('e-transport').value,
+        transportTiming: document.getElementById('e-transport-timing').value,
+        parentName1: document.getElementById('e-parent-name-1').value,
+        parentEmail: document.getElementById('e-parent-email').value,
+        parentPhone: document.getElementById('e-parent-phone').value,
+        parentName2: document.getElementById('e-parent-name-2').value,
+        parentEmail2: document.getElementById('e-parent-email-2').value,
+        parentPhone2: document.getElementById('e-parent-phone-2').value,
+        emergencyName: document.getElementById('e-emergency-name').value,
+        emergencyPhone: document.getElementById('e-emergency-phone').value,
+        enrolledSubjects: Array.from(document.querySelectorAll('.e-subject-checkbox:checked')).map(function(cb) { return cb.value; })
+      };
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      resultBox.className = 'result-box';
+      resultBox.removeAttribute('style');
+
+      google.script.run
+        .withSuccessHandler(function() {
+          btn.disabled = false;
+          btn.textContent = 'Save changes';
+          resultBox.className = 'result-box success';
+          resultBox.textContent = 'Saved.';
+          loadStudents();
+          setTimeout(closeEditForm, 900);
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = 'Save changes';
+          resultBox.className = 'result-box error';
+          resultBox.textContent = err.message || String(err);
+        })
+        .editStudent(originalAdmissionNo, updatedData);
+    }
+
+    function withdraw(admissionNo) {
+      if (!confirm('Withdraw this student? Their record and grade history will be kept, but they will no longer appear as active.')) return;
+
+      google.script.run
+        .withSuccessHandler(function() { loadStudents(); })
+        .withFailureHandler(function(err) { alert(err.message || String(err)); })
+        .withdrawStudent(admissionNo);
+    }
+
+    function reactivate(admissionNo) {
+      google.script.run
+        .withSuccessHandler(function() { loadStudents(); })
+        .withFailureHandler(function(err) { alert(err.message || String(err)); })
+        .reactivateStudent(admissionNo);
+    }
+
+    document.addEventListener('DOMContentLoaded', loadStudents);
+  </script>
+
+</body>
+</html>

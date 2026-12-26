@@ -1,0 +1,194 @@
+<script>
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebar-backdrop').classList.toggle('open');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebar-backdrop').classList.remove('open');
+  }
+</script>
+
+<style>
+  /* Yellow Topbar Header Override */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 64px;
+    padding: 0 24px;
+    box-sizing: border-box;
+    background-color: #ffcf00; /* Primary Brand Yellow */
+    border-bottom: 1px solid #e6ba00;
+  }
+
+  .brand-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .school-logo {
+    height: 40px;
+    width: auto;
+    border-radius: 6px;
+    object-fit: contain;
+  }
+
+  .school-name {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #191975; /* Brand Navy for optimal contrast on yellow */
+    line-height: 1;
+  }
+
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .who .name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #191975; /* Dark navy text */
+  }
+
+  .who .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    background-color: #191975; /* Primary Navy avatar background */
+    color: #ffffff;            /* White initials */
+  }
+
+  .menu-toggle {
+    color: #191975; /* Dark navy menu toggle button */
+  }
+
+  /* Fix: Allow sidebar drawer to scroll cleanly on mobile & smaller screens */
+  .sidebar {
+    max-height: calc(100vh - 64px);
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 36px;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 768px) {
+    .school-name {
+      font-size: 0.92rem;
+    }
+    .who .name {
+      display: none; /* Prevents topbar overflow on narrow phones */
+    }
+    .sidebar {
+      top: 64px;
+      height: calc(100vh - 64px);
+      height: calc(100dvh - 64px);
+      max-height: none;
+      overflow-y: auto;
+      padding-bottom: 64px;
+    }
+  }
+</style>
+
+<div class="topbar">
+  <div style="display:flex; align-items:center; gap:12px;">
+    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Toggle menu">☰</button>
+
+    <!-- School Branding -->
+    <div class="brand-container">
+      <img src="https://lh3.googleusercontent.com/d/1ietz2ar4wYmMU1xGaikM5xjPgucfNaxM" alt="Black Rhino Academy Logo" class="school-logo">
+      <span class="school-name">Black Rhino Academy International School</span>
+    </div>
+  </div>
+
+  <!-- User Profile Section -->
+  <div class="who">
+    <span class="name"><?= staffRecord.fullName ?></span>
+    <div class="avatar"><?= initials ?></div>
+  </div>
+</div>
+
+<div class="shell-body">
+  <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeSidebar()"></div>
+  <div class="sidebar" id="sidebar">
+    <a class="nav-item <?= activePage == 'home' && !openMagazine ? 'active' : '' ?>" href="<?= baseUrl ?>?page=home" target="_top">
+      <span class="nav-icon">⌂</span> Dashboard
+    </a>
+    <a class="nav-item <?= openMagazine ? 'active' : '' ?>" href="<?= baseUrl ?>?page=home&tab=magazine" target="_top">
+      <span class="nav-icon">📰</span> The Rhino Roar
+    </a>
+    <a class="nav-item <?= activePage == 'lesson_planner' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=lesson_planner" target="_top">
+      <span class="nav-icon">▤</span> Lesson planner
+    </a>
+    <a class="nav-item <?= activePage == 'parent_conference' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=parent_conference" target="_top">
+      <span class="nav-icon">✎</span> Parent conference
+    </a>
+
+    <? if (staffRecord.role == 'Admin' || staffRecord.role == 'Homeroom' || staffRecord.role == 'Homeroom+Subject') { ?>
+      <a class="nav-item <?= activePage == 'add_student' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=add_student" target="_top">
+        <span class="nav-icon">＋</span> Add student
+      </a>
+      <a class="nav-item <?= activePage == 'student_list' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=student_list" target="_top">
+        <span class="nav-icon">☰</span> Students
+      </a>
+      <a class="nav-item <?= activePage == 'attendance' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=attendance" target="_top">
+        <span class="nav-icon">✓</span> Attendance
+      </a>
+    <? } ?>
+
+    <a class="nav-item <?= activePage == 'grade_entry' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=grade_entry" target="_top">
+      <span class="nav-icon">✎</span> Grade entry (IGCSE)
+    </a>
+    <a class="nav-item <?= activePage == 'checkpoint_entry' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=checkpoint_entry" target="_top">
+      <span class="nav-icon">✎</span> Grade entry (Checkpoint)
+    </a>
+    <a class="nav-item <?= activePage == 'descriptive_entry' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=descriptive_entry" target="_top">
+      <span class="nav-icon">✎</span> Grade entry (Early Years)
+    </a>
+    <a class="nav-item <?= activePage == 'results_summary' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=results_summary" target="_top">
+      <span class="nav-icon">▤</span> Results summary (IGCSE)
+    </a>
+    <a class="nav-item <?= activePage == 'checkpoint_summary' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=checkpoint_summary" target="_top">
+      <span class="nav-icon">▤</span> Results (Checkpoint)
+    </a>
+
+    <? if (staffRecord.role == 'Admin' || staffRecord.role == 'Homeroom' || staffRecord.role == 'Subject' || staffRecord.role == 'Homeroom+Subject') { ?>
+      <a class="nav-item <?= activePage == 'results_summary_ey' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=results_summary_ey" target="_top">
+        <span class="nav-icon">▤</span> Results (Early Years)
+      </a>
+    <? } ?>
+
+    <? if (staffRecord.role == 'Admin' || staffRecord.role == 'Homeroom' || staffRecord.role == 'Homeroom+Subject') { ?>
+      <div class="nav-section-label">Report cards</div>
+      <a class="nav-item <?= activePage == 'generate_reports' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=generate_reports" target="_top">
+        <span class="nav-icon">▦</span> Generate (Checkpoint/IGCSE)
+      </a>
+      <a class="nav-item <?= activePage == 'generate_descriptive_reports' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=generate_descriptive_reports" target="_top">
+        <span class="nav-icon">▦</span> Generate (Early Years)
+      </a>
+    <? } ?>
+
+    <? if (staffRecord.role == 'Admin') { ?>
+      <a class="nav-item <?= activePage == 'review_reports' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=review_reports" target="_top">
+        <span class="nav-icon">✓</span> Review & send
+      </a>
+      <div class="nav-section-label">Admin</div>
+      <a class="nav-item <?= activePage == 'staff_management' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=staff_management" target="_top">
+        <span class="nav-icon">☺</span> Staff & access
+      </a>
+      <a class="nav-item <?= activePage == 'admin' ? 'active' : '' ?>" href="<?= baseUrl ?>?page=admin" target="_top">
+        <span class="nav-icon">⚙</span> Settings
+      </a>
+    <? } ?>
+  </div>
+
+  <div class="content">

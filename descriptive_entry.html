@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    .field-row { display: flex; gap: 14px; margin-bottom: 18px; align-items: flex-end; flex-wrap: wrap; }
+    select { min-width: 220px; }
+    select.rating-input { min-width: 170px; }
+    .term-note { color: var(--ink-muted); font-size: 0.85rem; margin-bottom: 20px; }
+    .units-done {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-top: 6px;
+      margin-bottom: 0;
+    }
+    .units-done strong { color: var(--ink-secondary); }
+
+    /* Summary Overview Styling */
+    .summary-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      overflow-x: auto;
+    }
+    .summary-card h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 1rem;
+      color: #1e293b;
+    }
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    .summary-table th, .summary-table td {
+      border: 1px solid #e2e8f0;
+      padding: 8px 10px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .summary-table th {
+      background-color: #f8fafc;
+      font-weight: 600;
+      color: #475569;
+    }
+    .summary-table td.name-col {
+      text-align: left;
+      font-weight: 500;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+    .col-overall {
+      background-color: #f0fdf4;
+      font-weight: 700;
+      color: #15803d;
+    }
+    .col-rating {
+      background-color: #f8fafc;
+      font-weight: 700;
+      color: #3730a3;
+    }
+    .rating-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+    .rating-pill.empty {
+      background: #f1f5f9;
+      color: #94a3b8;
+      font-weight: 400;
+    }
+    .comment-cell-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 240px;
+    }
+    textarea.block-comment-input {
+      width: 100%;
+      min-width: 220px;
+      min-height: 54px;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.83rem;
+      resize: vertical;
+      box-sizing: border-box;
+    }
+    textarea.block-comment-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+    .btn-auto-single {
+      align-self: flex-end;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-auto-single:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .btn-secondary-outline {
+      background: #f8fafc;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary-outline:hover {
+      background: #e2e8f0;
+    }
+    .comment-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+    <h1>Grade entry — Early Years / Year 1-2</h1>
+
+    <div class="field-row">
+      <div>
+        <label>Class</label>
+        <select id="class-select" onchange="onClassChange()">
+          <option value="">— Select class —</option>
+          <? classes.forEach(function(c) { ?>
+            <option value="<?= c ?>"><?= c ?></option>
+          <? }); ?>
+        </select>
+      </div>
+      <div>
+        <label id="subject-label">Subject</label>
+        <select id="subject-select" onchange="onSubjectChange()" disabled>
+          <option value="">— Select class first —</option>
+        </select>
+      </div>
+      <div>
+        <label id="assessment-label">Assessment point (Topic)</label>
+        <select id="assessment-select" onchange="onAssessmentChange()" disabled>
+          <option value="">— Select subject first —</option>
+        </select>
+        <p id="units-done-note" class="units-done" style="display:none;"></p>
+      </div>
+    </div>
+
+    <!-- Overview Table Area (includes per-student Block/Subject Comment field + Auto-Generate) -->
+    <div id="summary-table-area"></div>
+
+    <!-- Roster Entry Table Area -->
+    <div id="roster-area"></div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+  <script>
+    const INITIAL_CLASS = '<?!= initialClass || "" ?>';
+    const INITIAL_SUBJECT = '<?!= initialSubject || "" ?>';
+
+    const RATING_SCORES = {
+      'Outstanding': 5,
+      'Excellent': 4,
+      'Good': 3,
+      'Aspiring': 2,
+      'Basic': 1
+    };
+
+    let currentSummaryData = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      if (INITIAL_CLASS) {
+        const classSelect = document.getElementById('class-select');
+        classSelect.value = INITIAL_CLASS;
+        if (classSelect.value === INITIAL_CLASS) {
+          onClassChange(INITIAL_SUBJECT);
+        }
+      }
+    });
+
+    function escHtml(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function scoreToRating(score) {
+      if (!score || isNaN(score) || score <= 0) return '—';
+      const num = Number(score);
+      if (num >= 4.5) return 'Outstanding';
+      if (num >= 3.5) return 'Excellent';
+      if (num >= 2.5) return 'Good';
+      if (num >= 1.5) return 'Aspiring';
+      return 'Basic';
+    }
+
+    function isEarlyYearsClass(className) {
+      return className === 'Nursery' || className === 'Reception' || className === 'Early Years';
+    }
+
+    function cleanTopicLabel(rawTopic) {
+      return String(rawTopic || '').replace(/^\d+\.\s*/, '').trim();
+    }
+
+    function formatTopicList(items) {
+      if (!items || items.length === 0) return '';
+      if (items.length === 1) return items[0];
+      if (items.length === 2) return items[0] + ' and ' + items[1];
+      return items.slice(0, -1).join(', ') + ', and ' + items[items.length - 1];
+    }
+
+    /**
+     * Generates a tailored, natural narrative comment for a student in either
+     * Early Years (Nursery/Reception) or Lower Primary (Year 1 & Year 2)
+     * based on their rated areas/topics and overall band.
+     */
+    function buildDescriptiveSubjectComment(student, ratedTopics, className, subject) {
+      const firstName = String(student.name || '').trim().split(/\s+/)[0] || 'The student';
+      const isEY = isEarlyYearsClass(className);
+      const isPhonics = String(subject || '').trim().toLowerCase() === 'phonics';
+
+      const evaluated = [];
+      let sum = 0;
+
+      ratedTopics.forEach(function(t) {
+        const sc = student.scores[t];
+        const rt = student.ratings[t];
+        if (sc !== undefined && sc !== null && !isNaN(sc)) {
+          evaluated.push({ topic: cleanTopicLabel(t), score: Number(sc), rating: rt });
+          sum += Number(sc);
+        }
+      });
+
+      if (evaluated.length === 0) {
+        if (isEY) {
+          return firstName + ' is steadily settling into ' + subject + ' activities and continues to build confidence with daily teacher support.';
+        }
+        return firstName + ' participates in ' + subject + ' lessons and is encouraged to continue engaging actively in class tasks.';
+      }
+
+      const avg = sum / evaluated.length;
+      const overallBand = scoreToRating(avg);
+
+      const strengths = evaluated.filter(function(e) { return e.score >= 4; }).map(function(e) { return e.topic; });
+      const developing = evaluated.filter(function(e) { return e.score <= 2; }).map(function(e) { return e.topic; });
+
+      let opening = '';
+      if (isEY) {
+        const contextLabel = isPhonics ? 'Phonics sessions' : (subject + ' activities');
+        if (overallBand === 'Outstanding') {
+          opening = firstName + ' has shown outstanding enthusiasm and engagement throughout ' + contextLabel + ', consistently exceeding early learning expectations.';
+        } else if (overallBand === 'Excellent') {
+          opening = firstName + ' has demonstrated excellent progress in ' + contextLabel + ', participating eagerly and applying new skills with confidence.';
+        } else if (overallBand === 'Good') {
+          opening = firstName + ' has made good, steady progress across ' + contextLabel + ', engaging positively in group tasks and hands-on learning.';
+        } else if (overallBand === 'Aspiring') {
+          opening = firstName + ' is developing foundational skills in ' + contextLabel + ' and responds well to guided practice and gentle encouragement.';
+        } else {
+          opening = firstName + ' is beginning to explore early concepts in ' + contextLabel + ' and benefits from close, one-on-one support during learning tasks.';
+        }
+      } else {
+        if (overallBand === 'Outstanding') {
+          opening = firstName + ' has achieved an outstanding standard in ' + subject + ' this term, demonstrating thorough understanding and confident application of skills.';
+        } else if (overallBand === 'Excellent') {
+          opening = firstName + ' has produced excellent work in ' + subject + ' this term, showing strong comprehension and consistent effort across lessons.';
+        } else if (overallBand === 'Good') {
+          opening = firstName + ' has made good progress in ' + subject + ' this term, meeting expected learning objectives and participating well in class.';
+        } else if (overallBand === 'Aspiring') {
+          opening = firstName + ' is making steady progress in ' + subject + ' and continues to develop core skills with structured guidance.';
+        } else {
+          opening = firstName + ' is working to build foundational skills in ' + subject + ' and benefits from regular reinforcement and targeted support.';
+        }
+      }
+
+      let detail = '';
+      if (strengths.length > 0 && developing.length > 0) {
+        detail = ' Particular strengths were shown in ' + formatTopicList(strengths.slice(0, 3)) +
+          ', while continued practice in ' + formatTopicList(developing.slice(0, 2)) + ' will further strengthen confidence.';
+      } else if (strengths.length > 0) {
+        detail = ' Notable strengths were demonstrated in ' + formatTopicList(strengths.slice(0, 3)) + '.';
+      } else if (developing.length > 0) {
+        detail = ' Continued support and guided practice in ' + formatTopicList(developing.slice(0, 2)) + ' will help build greater independence.';
+      } else {
+        const steadyTopics = evaluated.map(function(e) { return e.topic; }).slice(0, 3);
+        detail = ' Consistent effort was evident across ' + formatTopicList(steadyTopics) + '.';
+      }
+
+      return opening + detail;
+    }
+
+    function autoGenerateSingleSubjectComment(admissionNo) {
+      if (!currentSummaryData || !currentSummaryData.students) return;
+      const className = document.getElementById('class-select').value;
+      const subject = document.getElementById('subject-select').value;
+
+      const student = currentSummaryData.students.find(function(s) {
+        return String(s.admissionNo) === String(admissionNo);
+      });
+      if (!student) return;
+
+      const textarea = document.querySelector('#summary-table-area .block-comment-input[data-adm="' + admissionNo + '"]');
+      if (!textarea) return;
+
+      textarea.value = buildDescriptiveSubjectComment(student, currentSummaryData.ratedTopics || [], className, subject);
+    }
+
+    function autoGenerateAllSubjectComments(overwriteExisting) {
+      if (!currentSummaryData || !currentSummaryData.students) return;
+      const className = document.getElementById('class-select').value;
+      const subject = document.getElementById('subject-select').value;
+      const resultBox = document.getElementById('save-comments-result');
+
+      let generatedCount = 0;
+      let skippedCount = 0;
+
+      currentSummaryData.students.forEach(function(student) {
+        const textarea = document.querySelector('#summary-table-area .block-comment-input[data-adm="' + student.admissionNo + '"]');
+        if (!textarea) return;
+
+        if (!overwriteExisting && String(textarea.value || '').trim() !== '') {
+          skippedCount++;
+          return;
+        }
+
+        textarea.value = buildDescriptiveSubjectComment(student, currentSummaryData.ratedTopics || [], className, subject);
+        generatedCount++;
+      });
+
+      resultBox.className = 'result-box success';
+      resultBox.style.marginTop = '0';
+      if (generatedCount === 0 && skippedCount > 0) {
+        resultBox.textContent = 'All students already have comments. Click "Regenerate all" to replace them.';
+      } else {
+        resultBox.textContent = 'Generated ' + generatedCount + ' comment(s). Review and click "Save comments" to store.';
+      }
+    }
+
+    function onClassChange(preselectSubject) {
+      const className = document.getElementById('class-select').value;
+      const subjectLabel = document.getElementById('subject-label');
+      const assessmentLabel = document.getElementById('assessment-label');
+      const subjectSelect = document.getElementById('subject-select');
+      const assessmentSelect = document.getElementById('assessment-select');
+      const rosterArea = document.getElementById('roster-area');
+      const summaryArea = document.getElementById('summary-table-area');
+      const unitsDoneNote = document.getElementById('units-done-note');
+
+      const isEY = isEarlyYearsClass(className);
+      subjectLabel.textContent = isEY ? 'Block / Lesson' : 'Subject';
+      assessmentLabel.textContent = isEY ? 'Assessment Area / Phase' : 'Assessment point (Topic)';
+
+      rosterArea.innerHTML = '';
+      summaryArea.innerHTML = '';
+      currentSummaryData = null;
+      assessmentSelect.innerHTML = isEY
+        ? '<option value="">— Select block / lesson first —</option>'
+        : '<option value="">— Select subject first —</option>';
+      assessmentSelect.disabled = true;
+      unitsDoneNote.style.display = 'none';
+
+      subjectSelect.innerHTML = '<option value="">Loading…</option>';
+      subjectSelect.disabled = true;
+
+      if (!className) {
+        subjectSelect.innerHTML = '<option value="">— Select class first —</option>';
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function(subjects) {
+          if (subjects.length === 0) {
+            subjectSelect.innerHTML = isEY
+              ? '<option value="">No blocks/lessons assigned for this class</option>'
+              : '<option value="">No subjects assigned for this class</option>';
+            return;
+          }
+          let html = isEY
+            ? '<option value="">— Select block / lesson —</option>'
+            : '<option value="">— Select subject —</option>';
+          subjects.forEach(function(s) {
+            html += '<option value="' + escHtml(s) + '">' + escHtml(s) + '</option>';
+          });
+          subjectSelect.innerHTML = html;
+          subjectSelect.disabled = false;
+
+          if (preselectSubject && subjects.indexOf(preselectSubject) !== -1) {
+            subjectSelect.value = preselectSubject;
+            onSubjectChange();
+          }
+        })
+        .withFailureHandler(function(err) {
+          subjectSelect.innerHTML = '<option value="">Error loading options</option>';
+          rosterArea.innerHTML = '<div class="result-box error" style="display:block;">' +
+            escHtml(err.message || String(err)) + '</div>';
+        })
+        .getDescriptiveEntrySubjectsForClass(className);
+    }
+
+    function onSubjectChange() {
+      const className = document.getElementById('class-select').value;
+      const subject = document.getElementById('subject-select').value;
+      const assessmentSelect = document.getElementById('assessment-select');
+      const rosterArea = document.getElementById('roster-area');
+      const summaryArea = document.getElementById('summary-table-area');
+      const unitsDoneNote = document.getElementById('units-done-note');
+      const isEY = isEarlyYearsClass(className);
+
+      rosterArea.innerHTML = '';
+      summaryArea.innerHTML = '';
+      currentSummaryData = null;
+      unitsDoneNote.style.display = 'none';
+
+      if (!subject) {
+        assessmentSelect.innerHTML = isEY
+          ? '<option value="">— Select block / lesson first —</option>'
+          : '<option value="">— Select subject first —</option>';
+        assessmentSelect.disabled = true;
+        return;
+      }
+
+      loadSummaryTable(className, subject);
+
+      assessmentSelect.innerHTML = '<option value="">Loading…</option>';
+      assessmentSelect.disabled = true;
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          let html = isEY
+            ? '<option value="">— Select assessment area / phase —</option>'
+            : '<option value="">— Select topic —</option>';
+          res.available.forEach(function(topic) {
+            html += '<option value="' + escHtml(topic) + '">' + escHtml(topic) + '</option>';
+          });
+          assessmentSelect.innerHTML = html;
+          assessmentSelect.disabled = false;
+
+          updateRecordedSummary(res.alreadyEntered, isEY);
+        })
+        .withFailureHandler(function(err) {
+          assessmentSelect.innerHTML = '<option value="">Error loading options</option>';
+          rosterArea.innerHTML = '<div class="result-box error" style="display:block;">' +
+            escHtml(err.message || String(err)) + '</div>';
+        })
+        .getAvailableDescriptiveAssessmentPoints(className, subject);
+    }
+
+    function loadSummaryTable(className, subject) {
+      const summaryArea = document.getElementById('summary-table-area');
+      summaryArea.innerHTML = '<p class="term-note">Loading ratings overview...</p>';
+
+      google.script.run
+        .withSuccessHandler(function(data) {
+          renderSummaryTable(data, className, subject);
+        })
+        .withFailureHandler(function(err) {
+          summaryArea.innerHTML = '<div class="result-box error" style="display:block;">' +
+            escHtml(err.message || String(err)) + '</div>';
+        })
+        .getDescriptiveSummaryData(className, subject);
+    }
+
+    function renderSummaryTable(data, className, subject) {
+      const summaryArea = document.getElementById('summary-table-area');
+
+      if (!data.students || data.students.length === 0) {
+        currentSummaryData = null;
+        summaryArea.innerHTML = '';
+        return;
+      }
+
+      const allTopics = data.topics || [];
+      // Show ONLY topics that have at least one rating recorded across the class
+      const topics = allTopics.filter(function(t) {
+        return data.students.some(function(student) {
+          const score = student.scores[t];
+          return score !== undefined && score !== null && !isNaN(score);
+        });
+      });
+
+      currentSummaryData = {
+        students: data.students,
+        ratedTopics: topics
+      };
+
+      const isEY = isEarlyYearsClass(className);
+      const titleText = isEY
+        ? (className + ' — ' + subject + ' Ratings Overview & Comments')
+        : 'Topic Ratings, Overall Summary & Comments';
+      const commentHeader = isEY ? 'Block / Lesson Comment' : 'Subject Comment';
+      const placeholderText = isEY
+        ? ('Write ' + subject + ' comment for this student…')
+        : ('Write ' + subject + ' comment…');
+      const autoBtnLabel = isEY ? 'Auto-generate empty block comments' : 'Auto-generate empty subject comments';
+
+      let html = '<div class="summary-card">';
+      html += '<h3>' + escHtml(titleText) + '</h3>';
+      html += '<table class="summary-table"><thead><tr>';
+      html += '<th>Student Name</th>';
+
+      topics.forEach(function(t) {
+        html += '<th>' + escHtml(t) + '</th>';
+      });
+
+      html += '<th class="col-overall">Average Score (1-5)</th>';
+      html += '<th class="col-rating">Overall Rating</th>';
+      html += '<th style="min-width:250px;">' + escHtml(commentHeader) + '</th>';
+      html += '</tr></thead><tbody>';
+
+      data.students.forEach(function(student) {
+        let topicSum = 0;
+        let topicCount = 0;
+        const safeAdm = String(student.admissionNo || '').replace(/'/g, "\\'");
+
+        html += '<tr><td class="name-col">' +
+          (safeAdm
+            ? '<a class="student-link" onclick="openStudentDrawer(\'' + safeAdm + '\')">' + escHtml(student.name) + '</a>'
+            : escHtml(student.name)) +
+          '</td>';
+
+        topics.forEach(function(t) {
+          const score = student.scores[t];
+          const rating = student.ratings[t];
+          if (score !== undefined && score !== null && !isNaN(score)) {
+            topicSum += Number(score);
+            topicCount++;
+            html += '<td>' + escHtml(rating) + ' (' + score + ')</td>';
+          } else {
+            html += '<td>—</td>';
+          }
+        });
+
+        const overallAvg = topicCount > 0 ? (topicSum / topicCount) : null;
+        const avgDisplay = overallAvg !== null ? overallAvg.toFixed(2) : '—';
+        const ratingDisplay = overallAvg !== null ? scoreToRating(overallAvg) : '—';
+
+        html += '<td class="col-overall">' + avgDisplay + '</td>';
+        html += '<td class="col-rating"><span class="rating-pill' + (ratingDisplay !== '—' ? '' : ' empty') + '">' + ratingDisplay + '</span></td>';
+        html += '<td><div class="comment-cell-wrap">' +
+          '<textarea class="block-comment-input" data-adm="' + escHtml(student.admissionNo) + '" placeholder="' + escHtml(placeholderText) + '">' + escHtml(student.comment || '') + '</textarea>' +
+          '<button type="button" class="btn-auto-single" onclick="autoGenerateSingleSubjectComment(\'' + safeAdm + '\')" title="Auto-generate comment for ' + escHtml(student.name) + '">Auto-generate</button>' +
+          '</div></td>';
+        html += '</tr>';
+      });
+
+      html += '</tbody></table>';
+      html += '<div class="comment-actions-row">';
+      html += '<button type="button" class="btn btn-primary" onclick="saveBlockComments()" id="save-comments-btn">Save comments</button>';
+      html += '<button type="button" class="btn-secondary-outline" onclick="autoGenerateAllSubjectComments(false)">' + escHtml(autoBtnLabel) + '</button>';
+      html += '<button type="button" class="btn-secondary-outline" onclick="autoGenerateAllSubjectComments(true)">Regenerate all</button>';
+      html += '<div id="save-comments-result" class="result-box" style="margin-top:0;"></div>';
+      html += '</div></div>';
+
+      summaryArea.innerHTML = html;
+    }
+
+    function saveBlockComments() {
+      const className = document.getElementById('class-select').value;
+      const subject = document.getElementById('subject-select').value;
+      const btn = document.getElementById('save-comments-btn');
+      const resultBox = document.getElementById('save-comments-result');
+      const inputs = document.querySelectorAll('#summary-table-area .block-comment-input');
+
+      const commentEntries = [];
+      inputs.forEach(function(input) {
+        commentEntries.push({
+          admissionNo: input.getAttribute('data-adm'),
+          comment: input.value
+        });
+      });
+
+      btn.disabled = true;
+      btn.textContent = 'Saving comments…';
+      resultBox.className = 'result-box';
+      resultBox.removeAttribute('style');
+      resultBox.style.marginTop = '0';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = 'Save comments';
+          resultBox.className = 'result-box success';
+          resultBox.textContent = res.saved + ' comment(s) saved successfully.';
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = 'Save comments';
+          resultBox.className = 'result-box error';
+          resultBox.textContent = err.message || String(err);
+        })
+        .saveDescriptiveBlockComments(className, subject, commentEntries);
+    }
+
+    function updateRecordedSummary(alreadyEntered, isEY) {
+      const unitsDoneNote = document.getElementById('units-done-note');
+      if (alreadyEntered && alreadyEntered.length > 0) {
+        const prefix = isEY ? 'Assessed areas/phases this term: ' : 'Assessed topics this term: ';
+        unitsDoneNote.innerHTML = prefix + '<strong>' + escHtml(alreadyEntered.join(', ')) + '</strong>';
+        unitsDoneNote.style.display = 'block';
+      } else {
+        unitsDoneNote.style.display = 'none';
+      }
+    }
+
+    function onAssessmentChange() {
+      loadRoster();
+    }
+
+    function loadRoster() {
+      const className = document.getElementById('class-select').value;
+      const subject = document.getElementById('subject-select').value;
+      const topic = document.getElementById('assessment-select').value;
+      const rosterArea = document.getElementById('roster-area');
+
+      if (!className || !subject || !topic) {
+        rosterArea.innerHTML = '';
+        return;
+      }
+
+      rosterArea.innerHTML = '<p class="term-note">Loading roster…</p>';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          renderRoster(className, subject, topic, res);
+        })
+        .withFailureHandler(function(err) {
+          rosterArea.innerHTML = '<div class="result-box error" style="display:block;">' +
+            escHtml(err.message || String(err)) + '</div>';
+        })
+        .getRosterForDescriptiveEntry(className, subject, topic);
+    }
+
+    function ratingDropdownHtml(ratingOptions, selected) {
+      let html = '<option value="">— Not rated —</option>';
+      ratingOptions.forEach(function(r) {
+        html += '<option value="' + escHtml(r) + '"' + (r === selected ? ' selected' : '') + '>' + escHtml(r) + '</option>';
+      });
+      return html;
+    }
+
+    function renderRoster(className, subject, topic, res) {
+      const rosterArea = document.getElementById('roster-area');
+      const isEY = isEarlyYearsClass(className);
+
+      if (res.students.length === 0) {
+        rosterArea.innerHTML = '<div class="empty-state">No students found in ' + escHtml(className) + '.</div>';
+        return;
+      }
+
+      const itemLabel = isEY ? 'Assessing' : 'Assessing topic';
+      const colHeader = isEY ? 'Assessment Rating' : 'Topic Rating';
+
+      let html = '<p class="term-note">' + itemLabel + ': <strong>' + escHtml(topic) + '</strong> for <strong>' + escHtml(subject) +
+        '</strong> — <strong>' + escHtml(className) + '</strong> — <strong>' + escHtml(res.term) + '</strong></p>';
+
+      html += '<table class="ledger"><tr><th>Admission No</th><th>Student</th><th>' + colHeader + '</th></tr>';
+
+      res.students.forEach(function(s) {
+        const safeAdm = String(s.admissionNo || '').replace(/'/g, "\\'");
+        html += '<tr>' +
+          '<td>' + escHtml(s.admissionNo) + '</td>' +
+          '<td><a class="student-link" onclick="openStudentDrawer(\'' + safeAdm + '\')">' + escHtml(s.firstName + ' ' + s.lastName) + '</a></td>' +
+          '<td><select class="rating-input" data-adm="' + escHtml(s.admissionNo) + '">' + ratingDropdownHtml(res.ratingOptions, s.rating) + '</select></td>' +
+          '</tr>';
+      });
+
+      html += '</table>';
+      html += '<br><button class="btn btn-primary" onclick="saveRatings()" id="save-btn">Save ratings</button>';
+      html += '<div id="save-result" class="result-box"></div>';
+
+      rosterArea.innerHTML = html;
+    }
+
+    function saveRatings() {
+      const className = document.getElementById('class-select').value;
+      const subject = document.getElementById('subject-select').value;
+      const topic = document.getElementById('assessment-select').value;
+      const isEY = isEarlyYearsClass(className);
+
+      const btn = document.getElementById('save-btn');
+      const resultBox = document.getElementById('save-result');
+      const inputs = document.querySelectorAll('.rating-input');
+
+      const ratingEntries = [];
+      inputs.forEach(function(input) {
+        ratingEntries.push({
+          admissionNo: input.getAttribute('data-adm'),
+          rating: input.value
+        });
+      });
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      resultBox.className = 'result-box';
+      resultBox.removeAttribute('style');
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = 'Save ratings';
+          resultBox.className = 'result-box success';
+          resultBox.textContent = res.saved + ' rating(s) saved successfully.';
+
+          loadSummaryTable(className, subject);
+
+          google.script.run
+            .withSuccessHandler(function(res) { updateRecordedSummary(res.alreadyEntered, isEY); })
+            .getAvailableDescriptiveAssessmentPoints(className, subject);
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = 'Save ratings';
+          resultBox.className = 'result-box error';
+          resultBox.textContent = err.message || String(err);
+        })
+        .saveDescriptiveRatingBatch(className, subject, topic, ratingEntries);
+    }
+  </script>
+
+</body>
+</html>

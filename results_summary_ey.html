@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    .field-row { display: flex; gap: 14px; margin-bottom: 18px; align-items: flex-end; flex-wrap: wrap; }
+    select { min-width: 220px; }
+    .term-note { color: var(--ink-muted); font-size: 0.85rem; margin-bottom: 20px; }
+    table.summary { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    table.summary th { text-align: left; font-weight: 500; color: var(--ink-muted); padding: 8px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+    table.summary td { padding: 9px 10px; border-bottom: 1px solid var(--rule-light); white-space: nowrap; vertical-align: top; }
+    td.student-name { font-weight: 500; color: var(--ink); }
+    .band-pill { display: inline-block; margin-left: 5px; padding: 1px 7px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--blue-bg); color: var(--blue-text); }
+    .band-pill.outstanding { background: #dcfce7; color: #166534; }
+    .band-pill.excellent   { background: #dbeafe; color: #1e40af; }
+    .band-pill.good        { background: #e0e7ff; color: #3730a3; }
+    .band-pill.aspiring    { background: #fef3c7; color: #92400e; }
+    .band-pill.basic       { background: #fee2e2; color: #991b1b; }
+    .avg-val { color: var(--ink-secondary); font-size: 0.85rem; font-weight: 600; }
+    .no-data { color: var(--rule); }
+    .position-cell { font-weight: 600; color: var(--ink); width: 36px; }
+    .overall-cell { font-weight: 500; color: var(--ink-secondary); }
+    .table-scroll { overflow-x: auto; margin-bottom: 28px; }
+    .pe-comment-select { font-size: 0.8rem; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--rule); background-color: #fff; color: var(--ink); min-width: 135px; }
+    .comment-col { min-width: 300px; white-space: normal; text-align: left !important; }
+    .comment-textarea { width: 100%; min-height: 65px; padding: 6px 10px; font-size: 0.82rem; border: 1px solid var(--rule); border-radius: 6px; outline: none; resize: vertical; font-family: inherit; box-sizing: border-box; }
+    .comment-textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15); }
+    .comment-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+    .btn-ai { background-color: #f1f9ff; color: #1e293b; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
+    .btn-ai:hover { background-color: #e2e8f0; border-color: #94a3b8; }
+    .btn-ai:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-ai-all {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #93c5fd;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-ai-all:hover { background-color: #dbeafe; border-color: #60a5fa; }
+    .btn-ai-all:disabled { opacity: 0.6; cursor: not-allowed; }
+    .section-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 22px 0 12px 0;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .section-header-bar .section-divider {
+      margin: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+    .bulk-actions-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .bulk-status-lbl {
+      font-size: 0.78rem;
+      color: #1d4ed8;
+      font-weight: 500;
+    }
+    .status-lbl { font-size: 0.73rem; color: var(--ink-muted); font-style: italic; display: block; margin-top: 4px; }
+    .readonly-comment { background: #f8fafc; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--rule-light); font-size: 0.82rem; color: var(--ink); white-space: normal; line-height: 1.4; }
+
+    /* Detailed Early Years & Lower Primary Student Portfolio Cards */
+    .stage-banner {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .section-divider {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 22px 0 12px 0;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .student-portfolio-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .portfolio-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .portfolio-student-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .portfolio-student-meta {
+      font-size: 0.82rem;
+      color: #64748b;
+    }
+    .blocks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 14px;
+    }
+    .block-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .block-box.phonics-box {
+      background: #fdf4ff;
+      border-color: #f0abfc;
+    }
+    .block-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .block-box-title {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #1e293b;
+    }
+    .area-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 10px 0;
+    }
+    .area-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 0.81rem;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .area-list li:last-child {
+      border-bottom: none;
+    }
+    .area-name {
+      color: #334155;
+    }
+    .block-comment-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 0.8rem;
+      color: #334155;
+      line-height: 1.4;
+      margin-top: 6px;
+    }
+    .block-comment-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #64748b;
+      margin-bottom: 2px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+    <h1 id="page-heading">Results summary — Early Years / Lower Primary</h1>
+
+    <div class="field-row">
+      <div>
+        <label>Class</label>
+        <select id="class-select" onchange="onClassChange()">
+          <option value="">— Select class —</option>
+          <? if (typeof classes !== 'undefined' && classes && classes.length) { ?>
+            <? classes.forEach(function(c) { ?>
+              <option value="<?= c ?>"><?= c ?></option>
+            <? }); ?>
+          <? } ?>
+        </select>
+      </div>
+      <div>
+        <label>Period</label>
+        <select id="term-select" onchange="loadSummary()" disabled>
+          <option value="">Full year (all terms)</option>
+          <option value="Term 1">Term 1 only</option>
+          <option value="Term 2">Term 2 only</option>
+          <option value="Term 3">Term 3 only</option>
+        </select>
+      </div>
+      <div id="student-filter-wrap" style="display:none;">
+        <label>Student Detail Filter</label>
+        <select id="student-filter-select" onchange="filterStudentCards()">
+          <option value="ALL">Show all students</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="summary-area"></div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+  <script>
+    var availableBands = ['Outstanding', 'Excellent', 'Good', 'Aspiring', 'Basic'];
+    var swimmingOptions = ['Not Swimming', 'Beginner', 'Intermediate', 'Advanced'];
+    var currentSortedStudents = [];
+
+    document.addEventListener("DOMContentLoaded", function() {
+      google.script.run
+        .withSuccessHandler(function(bands) {
+          if (bands && bands.length) availableBands = bands;
+        })
+        .getEarlyYearsBands();
+
+      var select = document.getElementById('class-select');
+      if (select.options.length <= 1) {
+        fetchClassesRemotely();
+      }
+    });
+
+    function fetchClassesRemotely() {
+      google.script.run
+        .withSuccessHandler(function(classList) {
+          var select = document.getElementById('class-select');
+          select.innerHTML = '<option value="">— Select class —</option>';
+          if (classList && classList.length) {
+            classList.forEach(function(cls) {
+              var opt = document.createElement('option');
+              opt.value = cls;
+              opt.textContent = cls;
+              select.appendChild(opt);
+            });
+          }
+        })
+        .withFailureHandler(onError)
+        .getEarlyYearsSummaryClasses();
+    }
+
+    function onClassChange() {
+      var termSelect = document.getElementById('term-select');
+      var className = document.getElementById('class-select').value;
+      var headingEl = document.getElementById('page-heading');
+
+      if (className === 'Year 1' || className === 'Year 2') {
+        headingEl.textContent = 'Results summary — Lower Primary (' + className + ')';
+      } else if (className === 'Nursery' || className === 'Reception') {
+        headingEl.textContent = 'Results summary — Early Years (' + className + ')';
+      } else {
+        headingEl.textContent = 'Results summary — Early Years / Lower Primary';
+      }
+
+      termSelect.disabled = !className;
+      document.getElementById('student-filter-wrap').style.display = 'none';
+      loadSummary();
+    }
+
+    function loadSummary() {
+      var className = document.getElementById('class-select').value;
+      var term      = document.getElementById('term-select').value;
+      var area      = document.getElementById('summary-area');
+
+      if (!className) {
+        area.innerHTML = '';
+        currentSortedStudents = [];
+        return;
+      }
+
+      area.innerHTML = '<p class="term-note">Loading summary…</p>';
+
+      google.script.run
+        .withSuccessHandler(function(res) { renderSummary(className, term, res); })
+        .withFailureHandler(onError)
+        .getEarlyYearsResultsSummaryData(className, term);
+    }
+
+    function onError(err) {
+      document.getElementById('summary-area').innerHTML =
+        '<div class="result-box error" style="display:block;">' + escapeHtml(err.message || String(err)) + '</div>';
+    }
+
+    function bandPillHtml(band) {
+      if (!band) return '';
+      var cls = String(band).toLowerCase();
+      return '<span class="band-pill ' + escapeHtml(cls) + '">' + escapeHtml(band) + '</span>';
+    }
+
+    function renderSummary(className, term, res) {
+      var area = document.getElementById('summary-area');
+      var filterWrap = document.getElementById('student-filter-wrap');
+
+      if (!res.students || res.students.length === 0) {
+        filterWrap.style.display = 'none';
+        currentSortedStudents = [];
+        area.innerHTML = '<div class="empty-state">No active students found in ' + escapeHtml(className) + ' yet.</div>';
+        return;
+      }
+
+      renderHierarchicalSummary(className, term, res);
+    }
+
+    function renderHierarchicalSummary(className, term, res) {
+      var area = document.getElementById('summary-area');
+      var filterWrap = document.getElementById('student-filter-wrap');
+      var filterSelect = document.getElementById('student-filter-select');
+      var canEdit = res.canEditComments || false;
+      var curriculum = res.curriculum || [];
+      var isLowerPrimary = res.isLowerPrimary || (className === 'Year 1' || className === 'Year 2');
+      var sectionTitle = res.sectionTitle || (isLowerPrimary ? 'Lower Primary' : 'Early Years');
+      var bandsList = (res.bands && res.bands.length) ? res.bands : availableBands;
+
+      var sorted = res.students.slice().sort(function(a, b) {
+        if (a.overall !== null && b.overall !== null) {
+          return Number(b.overall) - Number(a.overall);
+        }
+        if (a.overall !== null) return -1;
+        if (b.overall !== null) return 1;
+        return a.name.localeCompare(b.name);
+      });
+
+      sorted.forEach(function(s, i) {
+        s.position = (s.overall !== null) ? String(i + 1) : '—';
+      });
+
+      currentSortedStudents = sorted;
+
+      // Populate student filter dropdown for detailed cards
+      var filterHtml = '<option value="ALL">All students (' + sorted.length + ')</option>';
+      sorted.forEach(function(s) {
+        filterHtml += '<option value="' + escapeHtml(s.admissionNo) + '">' + escapeHtml(s.name) + ' (' + escapeHtml(s.admissionNo) + ')</option>';
+      });
+      filterSelect.innerHTML = filterHtml;
+      filterWrap.style.display = 'block';
+
+      var periodLabel = term ? term : 'Full year';
+      var html = '<div class="stage-banner">' + escapeHtml(sectionTitle) + '</div>';
+      html += '<p class="term-note">' +
+        '<strong>' + escapeHtml(sectionTitle) + ' — ' + escapeHtml(className) + '</strong> · <strong>' + escapeHtml(periodLabel) + '</strong> · ' +
+        'Ratings scale: 5=Outstanding, 4=Excellent, 3=Good, 2=Aspiring, 1=Basic · ' +
+        '— means no ratings have been recorded yet</p>';
+
+      // ---- PART 1: CLASS-WIDE OVERVIEW TABLE ----
+      var part1Heading = isLowerPrimary
+        ? '1. Lower Primary Class Overview — Subjects, P.E., Swimming &amp; Homeroom Comments'
+        : '1. Early Years Class Overview — All Blocks &amp; Phonics Summary';
+
+      html += '<div class="section-header-bar">';
+      html += '<div class="section-divider">' + part1Heading + '</div>';
+      if (canEdit) {
+        html += '<div class="bulk-actions-wrap">';
+        html += '<span id="bulk-ai-status" class="bulk-status-lbl"></span>';
+        html += '<button type="button" id="btn-ai-all" class="btn-ai-all" onclick="autoGenerateAllEmptyComments()">✨ Auto-generate All Empty Comments</button>';
+        html += '</div>';
+      }
+      html += '</div>';
+
+      html += '<div class="table-scroll"><table class="summary">';
+      html += '<tr><th>#</th><th>Student</th>';
+      curriculum.forEach(function(blk) {
+        html += '<th>' + escapeHtml(blk.name) + '</th>';
+      });
+
+      if (isLowerPrimary) {
+        html += '<th>Comment on P.E / Sports</th>';
+        html += '<th>Swimming Level</th>';
+      }
+
+      html += '<th>Overall Average</th>';
+      html += '<th class="comment-col">Homeroom General Comment</th></tr>';
+
+      sorted.forEach(function(student) {
+        html += '<tr>';
+        html += '<td class="position-cell">' + escapeHtml(student.position) + '</td>';
+        html += '<td class="student-name">' + escapeHtml(student.name) + '</td>';
+
+        curriculum.forEach(function(blk) {
+          var cell = student.scores[blk.name];
+          if (!cell || cell.score === '' || cell.score === null || cell.score === undefined) {
+            html += '<td class="no-data">—</td>';
+          } else {
+            html += '<td>' +
+              '<span class="avg-val">' + escapeHtml(cell.score) + '</span>' +
+              bandPillHtml(cell.band) +
+              '</td>';
+          }
+        });
+
+        // Lower Primary (Year 1 & Year 2) P.E. & Swimming Level columns
+        if (isLowerPrimary) {
+          html += '<td>';
+          var peVal = student.peComment || '';
+          html += '<select id="pe_' + student.admissionNo + '" class="pe-comment-select" onchange="autoSavePEComment(\'' + student.admissionNo + '\')">';
+          html += '<option value="">— Select Band —</option>';
+          bandsList.forEach(function(band) {
+            var isSelected = (band === peVal) ? ' selected' : '';
+            html += '<option value="' + escapeHtml(band) + '"' + isSelected + '>' + escapeHtml(band) + '</option>';
+          });
+          html += '</select>';
+          html += '<div id="pe_status_' + student.admissionNo + '" class="status-lbl"></div>';
+          html += '</td>';
+
+          html += '<td>';
+          var swimVal = student.swimmingLevel || '';
+          html += '<select id="swim_' + student.admissionNo + '" class="pe-comment-select" onchange="autoSaveSwimmingLevel(\'' + student.admissionNo + '\')">';
+          html += '<option value="">— Select Level —</option>';
+          swimmingOptions.forEach(function(lvl) {
+            var isSelected = (lvl === swimVal) ? ' selected' : '';
+            html += '<option value="' + escapeHtml(lvl) + '"' + isSelected + '>' + escapeHtml(lvl) + '</option>';
+          });
+          html += '</select>';
+          html += '<div id="swim_status_' + student.admissionNo + '" class="status-lbl"></div>';
+          html += '</td>';
+        }
+
+        html += '<td class="overall-cell">';
+        if (student.overall !== null && student.overall !== undefined) {
+          html += '<span class="avg-val">' + escapeHtml(student.overall) + '</span>' + bandPillHtml(student.overallBand);
+        } else {
+          html += '<span class="no-data">—</span>';
+        }
+        html += '</td>';
+
+        html += '<td class="comment-col">';
+        var commentVal = student.comment || '';
+        var safeScoresJson = escapeHtml(JSON.stringify(student.scores || {}));
+
+        if (canEdit) {
+          html += '<textarea id="cm_' + student.admissionNo + '" class="comment-textarea" placeholder="Enter homeroom general term comment or auto-generate..." ' +
+            'onchange="autoSaveComment(\'' + student.admissionNo + '\')">' + escapeHtml(commentVal) + '</textarea>';
+          html += '<div class="comment-actions">';
+          html += '<button type="button" class="btn-ai" id="btn_ai_' + student.admissionNo + '" ' +
+            'onclick="triggerAIGeneration(\'' + student.admissionNo + '\', \'' + escapeHtml(student.name) + '\', \'' + (student.overall || '') + '\', \'' + (student.overallBand || '') + '\', \'' + safeScoresJson + '\')">' +
+            '✨ Auto-generate</button>';
+          html += '<span class="status-lbl" id="status_' + student.admissionNo + '"></span>';
+          html += '</div>';
+        } else {
+          html += '<div class="readonly-comment">' +
+            (commentVal ? escapeHtml(commentVal) : '<span style="color:var(--ink-muted); font-style:italic;">No general comment provided</span>') +
+            '</div>';
+        }
+        html += '</td>';
+        html += '</tr>';
+      });
+      html += '</table></div>';
+
+      // ---- PART 2: DETAILED STUDENT-BY-STUDENT SUBJECTS/BLOCKS, TOPICS/AREAS & COMMENTS ----
+      var part2Heading = isLowerPrimary
+        ? '2. Lower Primary — Detailed Subjects, Topics &amp; Subject Comments (Per Student)'
+        : '2. Early Years — Detailed Assessment Areas, Phonics Phases &amp; Block Comments (Per Student)';
+
+      html += '<div class="section-divider">' + part2Heading + '</div>';
+
+      sorted.forEach(function(student) {
+        html += '<div class="student-portfolio-card" data-adm="' + escapeHtml(student.admissionNo) + '">';
+        html += '<div class="portfolio-header">';
+        html += '<div>';
+        html += '<div class="portfolio-student-title">' + escapeHtml(student.name) + ' <span class="portfolio-student-meta">(' + escapeHtml(student.admissionNo) + ' · ' + escapeHtml(sectionTitle) + ' · Rank: ' + escapeHtml(student.position) + ')</span></div>';
+        html += '</div>';
+        html += '<div>';
+        if (student.overall !== null) {
+          html += '<span class="avg-val">Overall: ' + escapeHtml(student.overall) + ' / 5.0</span> ' + bandPillHtml(student.overallBand);
+        } else {
+          html += '<span class="portfolio-student-meta">No ratings recorded yet</span>';
+        }
+        html += '</div>';
+        html += '</div>';
+
+        html += '<div class="blocks-grid">';
+        curriculum.forEach(function(blk) {
+          var blkScoreObj = student.scores[blk.name];
+          var areasMap = student.areaDetails[blk.name] || {};
+          var blkComment = (student.blockComments && student.blockComments[blk.name]) ? student.blockComments[blk.name] : '';
+
+          var commentTitle = isLowerPrimary
+            ? 'Subject Comment'
+            : (blk.isPhonics ? 'Phonics Comment' : 'Block Comment');
+          var emptyCommentMsg = isLowerPrimary
+            ? 'No comment recorded for this subject.'
+            : ('No comment recorded for this ' + (blk.isPhonics ? 'lesson' : 'block') + '.');
+
+          html += '<div class="block-box' + (blk.isPhonics ? ' phonics-box' : '') + '">';
+          html += '<div>';
+          html += '<div class="block-box-head">';
+          html += '<div class="block-box-title">' + escapeHtml(blk.name) + '</div>';
+          if (blkScoreObj && blkScoreObj.score) {
+            html += '<div><span class="avg-val">' + escapeHtml(blkScoreObj.score) + '</span>' + bandPillHtml(blkScoreObj.band) + '</div>';
+          } else {
+            html += '<span class="no-data" style="font-size:0.78rem;">Not assessed</span>';
+          }
+          html += '</div>';
+
+          html += '<ul class="area-list">';
+          blk.areas.forEach(function(areaName) {
+            var areaRec = areasMap[areaName];
+            html += '<li>';
+            html += '<span class="area-name">' + escapeHtml(areaName) + '</span>';
+            if (areaRec && areaRec.rating) {
+              html += '<span>' + bandPillHtml(areaRec.rating) + '</span>';
+            } else {
+              html += '<span class="no-data">—</span>';
+            }
+            html += '</li>';
+          });
+          html += '</ul>';
+          html += '</div>';
+
+          // Subject / Block / Lesson Comment
+          html += '<div class="block-comment-box">';
+          html += '<div class="block-comment-label">' + commentTitle + '</div>';
+          if (blkComment) {
+            html += escapeHtml(blkComment);
+          } else {
+            html += '<span style="color:#94a3b8; font-style:italic;">' + emptyCommentMsg + '</span>';
+          }
+          html += '</div>';
+
+          html += '</div>'; // end block-box
+        });
+        html += '</div>'; // end blocks-grid
+        html += '</div>'; // end student-portfolio-card
+      });
+
+      area.innerHTML = html;
+    }
+
+    function filterStudentCards() {
+      var selectedAdm = document.getElementById('student-filter-select').value;
+      var cards = document.querySelectorAll('.student-portfolio-card');
+      cards.forEach(function(card) {
+        if (selectedAdm === 'ALL' || card.getAttribute('data-adm') === selectedAdm) {
+          card.style.display = 'block';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    function autoSavePEComment(admNo) {
+      var className = document.getElementById('class-select').value;
+      var term = document.getElementById('term-select').value;
+      var selectEl = document.getElementById('pe_' + admNo);
+      var statusLbl = document.getElementById('pe_status_' + admNo);
+
+      if (!selectEl) return;
+      var commentText = selectEl.value;
+
+      if (statusLbl) statusLbl.innerText = 'Saving...';
+
+      google.script.run
+        .withSuccessHandler(function() {
+          if (statusLbl) {
+            statusLbl.innerText = 'Saved';
+            setTimeout(function() { statusLbl.innerText = ''; }, 2500);
+          }
+        })
+        .withFailureHandler(function(err) {
+          if (statusLbl) statusLbl.innerText = 'Save failed';
+          alert('Failed to save P.E. grade: ' + (err.message || err));
+        })
+        .savePECommentEY(admNo, className, term, commentText);
+    }
+
+    function autoSaveSwimmingLevel(admNo) {
+      var className = document.getElementById('class-select').value;
+      var term = document.getElementById('term-select').value;
+      var selectEl = document.getElementById('swim_' + admNo);
+      var statusLbl = document.getElementById('swim_status_' + admNo);
+
+      if (!selectEl) return;
+      var swimLevel = selectEl.value;
+
+      if (statusLbl) statusLbl.innerText = 'Saving...';
+
+      google.script.run
+        .withSuccessHandler(function() {
+          if (statusLbl) {
+            statusLbl.innerText = 'Saved';
+            setTimeout(function() { statusLbl.innerText = ''; }, 2500);
+          }
+        })
+        .withFailureHandler(function(err) {
+          if (statusLbl) statusLbl.innerText = 'Save failed';
+          alert('Failed to save Swimming Level: ' + (err.message || err));
+        })
+        .saveSwimmingLevel(admNo, className, term, swimLevel);
+    }
+
+    function autoSaveComment(admNo) {
+      var className = document.getElementById('class-select').value;
+      var term = document.getElementById('term-select').value;
+      var textarea = document.getElementById('cm_' + admNo);
+      var statusLbl = document.getElementById('status_' + admNo);
+
+      if (!textarea) return;
+      var commentText = textarea.value;
+
+      if (statusLbl) statusLbl.innerText = 'Saving...';
+
+      google.script.run
+        .withSuccessHandler(function() {
+          if (statusLbl) {
+            statusLbl.innerText = 'Saved';
+            setTimeout(function() { statusLbl.innerText = ''; }, 2500);
+          }
+        })
+        .withFailureHandler(function(err) {
+          if (statusLbl) statusLbl.innerText = 'Save failed';
+          alert('Failed to save comment: ' + (err.message || err));
+        })
+        .saveGeneralCommentEY(admNo, className, term, commentText);
+    }
+
+    function formatTopicList(arr) {
+      if (!arr || arr.length === 0) return '';
+      if (arr.length === 1) return arr[0];
+      if (arr.length === 2) return arr[0] + ' and ' + arr[1];
+      return arr.slice(0, -1).join(', ') + ', and ' + arr[arr.length - 1];
+    }
+
+    function scoreToBandInstant(score) {
+      var num = Number(score);
+      if (isNaN(num) || num <= 0) return 'Good';
+      if (num >= 4.5) return 'Outstanding';
+      if (num >= 3.5) return 'Excellent';
+      if (num >= 2.5) return 'Good';
+      if (num >= 1.5) return 'Aspiring';
+      return 'Basic';
+    }
+
+    function buildInstantGeneralComment(studentName, overall, overallBand, scoresObj, className) {
+      var cleanName = String(studentName || 'The student').trim();
+      var firstName = cleanName.split(/\s+/)[0] || 'The student';
+      var band = String(overallBand || '').trim() || scoreToBandInstant(overall);
+      var isLowerPrimary = (className === 'Year 1' || className === 'Year 2');
+
+      var entries = [];
+      if (scoresObj && typeof scoresObj === 'object') {
+        Object.keys(scoresObj).forEach(function(subj) {
+          var item = scoresObj[subj];
+          var sc = (item && typeof item === 'object') ? Number(item.score) : Number(item);
+          if (!isNaN(sc) && sc > 0) {
+            entries.push({ name: subj, score: sc });
+          }
+        });
+      }
+
+      entries.sort(function(a, b) { return b.score - a.score; });
+
+      var strengths = entries.filter(function(e) { return e.score >= 4.0; }).map(function(e) { return e.name; });
+      var developing = entries.filter(function(e) { return e.score <= 2.4; }).map(function(e) { return e.name; });
+
+      var opening = '';
+      if (band === 'Outstanding') {
+        opening = isLowerPrimary
+          ? (firstName + ' has had an outstanding term in ' + className + ', consistently demonstrating thorough understanding, curiosity, and independence across subjects.')
+          : (firstName + ' has had an outstanding term in ' + className + ', engaging enthusiastically across learning blocks and exceeding early developmental milestones.');
+      } else if (band === 'Excellent') {
+        opening = firstName + ' has achieved an excellent standard this term, participating eagerly in class activities and applying new skills with confidence.';
+      } else if (band === 'Good') {
+        opening = firstName + ' has made good, steady progress this term, engaging positively in lessons and meeting expected learning milestones.';
+      } else if (band === 'Aspiring') {
+        opening = firstName + ' is making steady progress and building foundational confidence, responding well to guided practice and encouragement.';
+      } else {
+        opening = firstName + ' is beginning to develop foundational skills and benefits from ongoing, targeted support during daily learning tasks.';
+      }
+
+      var detail = '';
+      if (strengths.length > 0 && developing.length > 0) {
+        detail = ' Notable strengths were demonstrated in ' + formatTopicList(strengths.slice(0, 3)) +
+          ', while continued support in ' + formatTopicList(developing.slice(0, 2)) + ' will help build further confidence next term.';
+      } else if (strengths.length > 0) {
+        detail = ' Particular strengths were shown in ' + formatTopicList(strengths.slice(0, 3)) + '. Keep up the wonderful effort next term!';
+      } else if (developing.length > 0) {
+        detail = ' Focused encouragement and practice in ' + formatTopicList(developing.slice(0, 2)) + ' will support continued growth next term.';
+      } else if (entries.length > 0) {
+        var topAreas = entries.slice(0, 3).map(function(e) { return e.name; });
+        detail = ' Consistent effort was evident across ' + formatTopicList(topAreas) + ', providing a solid foundation for next term.';
+      } else {
+        detail = ' We look forward to seeing ' + firstName + ' continue to grow and thrive next term.';
+      }
+
+      return opening + detail;
+    }
+
+    function triggerAIGeneration(admNo, name, overall, overallBand, scoresJsonEscaped) {
+      var textarea = document.getElementById('cm_' + admNo);
+      var className = document.getElementById('class-select').value;
+
+      var scoresObj = {};
+      try {
+        scoresObj = JSON.parse(unescapeHtml(scoresJsonEscaped));
+      } catch(e) {
+        scoresObj = {};
+      }
+
+      var generatedComment = buildInstantGeneralComment(name, overall, overallBand, scoresObj, className);
+
+      if (textarea) {
+        textarea.value = generatedComment;
+      }
+
+      autoSaveComment(admNo);
+    }
+
+    function autoGenerateAllEmptyComments() {
+      var className = document.getElementById('class-select').value;
+      var term = document.getElementById('term-select').value;
+      var bulkBtn = document.getElementById('btn-ai-all');
+      var bulkStatus = document.getElementById('bulk-ai-status');
+
+      if (!className || !currentSortedStudents || currentSortedStudents.length === 0) return;
+
+      var pending = [];
+
+      currentSortedStudents.forEach(function(student) {
+        var textarea = document.getElementById('cm_' + student.admissionNo);
+        if (!textarea) return;
+
+        // Only fill empty comment boxes so existing teacher comments are preserved
+        if (String(textarea.value || '').trim() === '') {
+          var generated = buildInstantGeneralComment(
+            student.name,
+            student.overall,
+            student.overallBand,
+            student.scores || {},
+            className
+          );
+          textarea.value = generated;
+          student.comment = generated;
+
+          var rowStatus = document.getElementById('status_' + student.admissionNo);
+          if (rowStatus) rowStatus.innerText = 'Saving...';
+
+          pending.push({
+            admissionNo: student.admissionNo,
+            commentText: generated
+          });
+        }
+      });
+
+      if (pending.length === 0) {
+        if (bulkStatus) {
+          bulkStatus.innerText = 'All students already have comments.';
+          setTimeout(function() { bulkStatus.innerText = ''; }, 3000);
+        }
+        return;
+      }
+
+      if (bulkBtn) bulkBtn.disabled = true;
+      if (bulkStatus) bulkStatus.innerText = 'Saving ' + pending.length + ' comment(s)...';
+
+      google.script.run
+        .withSuccessHandler(function() {
+          if (bulkBtn) bulkBtn.disabled = false;
+          if (bulkStatus) {
+            bulkStatus.innerText = 'Generated & saved ' + pending.length + ' comment(s).';
+            setTimeout(function() { bulkStatus.innerText = ''; }, 4000);
+          }
+          pending.forEach(function(item) {
+            var rowStatus = document.getElementById('status_' + item.admissionNo);
+            if (rowStatus) {
+              rowStatus.innerText = 'Saved';
+              setTimeout(function() { rowStatus.innerText = ''; }, 2500);
+            }
+          });
+        })
+        .withFailureHandler(function(err) {
+          if (bulkBtn) bulkBtn.disabled = false;
+          if (bulkStatus) bulkStatus.innerText = 'Batch save failed.';
+          alert('Failed to save generated comments: ' + (err.message || err));
+        })
+        .saveAllGeneralCommentsEY(className, term, pending);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function unescapeHtml(str) {
+      return String(str || '').replace(/&quot;/g, '"').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+    }
+  </script>
+
+</body>
+</html>

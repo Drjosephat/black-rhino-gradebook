@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .btn-small {
+      background: var(--gray-bg);
+      color: var(--gray-text);
+      border: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .btn-link {
+      background: none;
+      border: none;
+      color: var(--blue-text);
+      font-size: 0.82rem;
+      cursor: pointer;
+      padding: 0;
+      margin-right: 10px;
+    }
+    .btn-link.danger { color: var(--red-text); }
+    .status-pill.active { background: var(--green-bg); color: var(--green-text); }
+    .status-pill.inactive { background: var(--red-bg); color: var(--red-text); }
+    .form-panel {
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 20px;
+      margin: 16px 0 24px 0;
+      display: none;
+    }
+    .form-panel.open { display: block; }
+    .pair-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+    .subject-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      margin: 2px 4px 2px 0;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: var(--purple-bg);
+      color: var(--purple-text);
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+    <h1>Staff & access</h1>
+
+    <button class="btn btn-primary" onclick="openAddForm()" id="show-add-btn">Add staff member</button>
+
+    <div class="form-panel" id="staff-form-panel">
+      <h2 id="form-title">Add staff member</h2>
+
+      <div class="field-row">
+        <div>
+          <label>School email</label>
+          <input type="email" id="f-email">
+        </div>
+        <div>
+          <label>Full name</label>
+          <input type="text" id="f-fullname">
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div>
+          <label>Role</label>
+          <select id="f-role" onchange="onRoleChange()">
+            <option value="Admin">Admin</option>
+            <option value="Homeroom">Homeroom</option>
+            <option value="Subject">Subject</option>
+            <option value="Homeroom+Subject">Homeroom+Subject</option>
+          </select>
+        </div>
+        <div></div>
+      </div>
+
+      <div id="homeroom-section" style="display:none;">
+        <div class="field-row">
+          <div>
+            <label>Homeroom class (exactly one)</label>
+            <select id="f-homeroom-class"></select>
+          </div>
+          <div></div>
+        </div>
+      </div>
+
+      <div id="subjects-section">
+        <label>Subjects this person teaches, and in which class</label>
+        <p style="font-size:0.8rem;color:var(--ink-muted);margin:0 0 10px 0;">
+          Optional for Admin and Homeroom-only roles. Add one row per subject-class combination — e.g. Math in Year 5, then a separate row for English in Year 7 if they teach both.
+        </p>
+        <div id="pair-rows"></div>
+        <button class="btn-small" onclick="addPairRow()" type="button">+ Add subject-class pair</button>
+      </div>
+
+      <br>
+      <button class="btn btn-primary" onclick="submitStaffForm()" id="submit-form-btn">Save</button>
+      <button class="btn btn-outline" onclick="closeForm()">Cancel</button>
+      <div id="form-result" class="result-box"></div>
+    </div>
+
+    <div id="staff-table-area">Loading…</div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+  <script>
+    let formOptions = { classes: [], subjects: [] };
+    let editingEmail = null;
+
+    function loadPageData() {
+      google.script.run
+        .withSuccessHandler(function(options) { formOptions = options; })
+        .withFailureHandler(function(err) { console.error(err); })
+        .getStaffFormOptions();
+
+      loadStaffTable();
+    }
+
+    function loadStaffTable() {
+      const area = document.getElementById('staff-table-area');
+      area.innerHTML = 'Loading…';
+
+      google.script.run
+        .withSuccessHandler(renderStaffTable)
+        .withFailureHandler(function(err) {
+          area.innerHTML = '<div class="result-box error" style="display:block;">' + (err.message || String(err)) + '</div>';
+        })
+        .getAllStaff();
+    }
+
+    function renderStaffTable(staffList) {
+      const area = document.getElementById('staff-table-area');
+
+      let html = '<table class="ledger"><tr><th>Name</th><th>Email</th><th>Role</th><th>Homeroom</th><th>Teaching</th><th>Status</th><th></th></tr>';
+
+      staffList.forEach(function(s) {
+        const teachingHtml = s.subjectAssignments.map(function(a) {
+          return '<span class="subject-pill">' + a.subject + ' · ' + a.className + '</span>';
+        }).join('');
+
+        html += '<tr>' +
+          '<td>' + s.fullName + '</td>' +
+          '<td>' + s.email + '</td>' +
+          '<td>' + s.role + '</td>' +
+          '<td>' + (s.homeroomClass || '—') + '</td>' +
+          '<td>' + (teachingHtml || '—') + '</td>' +
+          '<td><span class="pill status-pill ' + (s.active ? 'active' : 'inactive') + '">' + (s.active ? 'Active' : 'Inactive') + '</span></td>' +
+          '<td>' +
+            '<button class="btn-link" onclick=\'openEditForm(' + JSON.stringify(s).replace(/'/g, "&#39;") + ')\'>Edit</button>' +
+            '<button class="btn-link ' + (s.active ? 'danger' : '') + '" onclick="toggleActive(\'' + s.email + '\', ' + (!s.active) + ')">' + (s.active ? 'Deactivate' : 'Reactivate') + '</button>' +
+          '</td>' +
+          '</tr>';
+      });
+
+      html += '</table>';
+      area.innerHTML = html;
+    }
+
+    function classDropdownHtml(selected) {
+      let html = '<option value="">— Select class —</option>';
+      formOptions.classes.forEach(function(c) {
+        html += '<option value="' + c + '"' + (c === selected ? ' selected' : '') + '>' + c + '</option>';
+      });
+      return html;
+    }
+
+    function subjectDropdownHtml(selected) {
+      let html = '<option value="">— Select subject —</option>';
+      formOptions.subjects.forEach(function(s) {
+        html += '<option value="' + s + '"' + (s === selected ? ' selected' : '') + '>' + s + '</option>';
+      });
+      return html;
+    }
+
+    function addPairRow(subject, className) {
+      const container = document.getElementById('pair-rows');
+      const row = document.createElement('div');
+      row.className = 'pair-row';
+      row.innerHTML =
+        '<select class="pair-subject">' + subjectDropdownHtml(subject || '') + '</select>' +
+        '<select class="pair-class">' + classDropdownHtml(className || '') + '</select>' +
+        '<button class="btn-small" type="button" onclick="this.parentElement.remove()">Remove</button>';
+      container.appendChild(row);
+    }
+
+    // Subjects section is now shown for EVERY role, including Admin
+    // — confirmed explicitly by the admin, an Admin account can
+    // also teach subjects. Only the Homeroom-class dropdown stays
+    // role-gated, since homeroom is genuinely exclusive to
+    // Homeroom/Homeroom+Subject roles.
+    function onRoleChange() {
+      const role = document.getElementById('f-role').value;
+      const homeroomSection = document.getElementById('homeroom-section');
+
+      homeroomSection.style.display = (role === 'Homeroom' || role === 'Homeroom+Subject') ? 'block' : 'none';
+    }
+
+    function openAddForm() {
+      editingEmail = null;
+      document.getElementById('form-title').textContent = 'Add staff member';
+      document.getElementById('f-email').value = '';
+      document.getElementById('f-email').disabled = false;
+      document.getElementById('f-fullname').value = '';
+      document.getElementById('f-role').value = 'Subject';
+      document.getElementById('f-homeroom-class').innerHTML = classDropdownHtml('');
+      document.getElementById('pair-rows').innerHTML = '';
+      onRoleChange();
+      document.getElementById('form-result').className = 'result-box';
+      document.getElementById('form-result').removeAttribute('style');
+      document.getElementById('staff-form-panel').classList.add('open');
+    }
+
+    function openEditForm(staff) {
+      editingEmail = staff.email;
+      document.getElementById('form-title').textContent = 'Edit staff member';
+      document.getElementById('f-email').value = staff.email;
+      document.getElementById('f-email').disabled = true;
+      document.getElementById('f-fullname').value = staff.fullName;
+      document.getElementById('f-role').value = staff.role;
+      document.getElementById('f-homeroom-class').innerHTML = classDropdownHtml(staff.homeroomClass);
+
+      document.getElementById('pair-rows').innerHTML = '';
+      if (staff.subjectAssignments && staff.subjectAssignments.length > 0) {
+        staff.subjectAssignments.forEach(function(a) { addPairRow(a.subject, a.className); });
+      }
+
+      onRoleChange();
+      document.getElementById('form-result').className = 'result-box';
+      document.getElementById('form-result').removeAttribute('style');
+      document.getElementById('staff-form-panel').classList.add('open');
+    }
+
+    function closeForm() {
+      document.getElementById('staff-form-panel').classList.remove('open');
+    }
+
+    function submitStaffForm() {
+      const btn = document.getElementById('submit-form-btn');
+      const resultBox = document.getElementById('form-result');
+
+      const fullName = document.getElementById('f-fullname').value.trim();
+      const email = document.getElementById('f-email').value.trim();
+      const role = document.getElementById('f-role').value;
+      const homeroomClass = document.getElementById('f-homeroom-class').value;
+
+      if (!fullName || !email) {
+        resultBox.className = 'result-box error';
+        resultBox.textContent = 'Email and full name are required.';
+        return;
+      }
+
+      if ((role === 'Homeroom' || role === 'Homeroom+Subject') && !homeroomClass) {
+        resultBox.className = 'result-box error';
+        resultBox.textContent = 'Please select a homeroom class for this role.';
+        return;
+      }
+
+      const subjectAssignments = [];
+      document.querySelectorAll('#pair-rows .pair-row').forEach(function(row) {
+        const subject = row.querySelector('.pair-subject').value;
+        const className = row.querySelector('.pair-class').value;
+        if (subject && className) {
+          subjectAssignments.push({ subject: subject, className: className });
+        }
+      });
+
+      // Subject pairs are now OPTIONAL for every role, including
+      // Subject and Homeroom+Subject — an Admin might teach zero
+      // subjects, and that's fine too. No more "must add at least
+      // one pair" requirement.
+
+      const staffData = { fullName: fullName, email: email, role: role, homeroomClass: homeroomClass, subjectAssignments: subjectAssignments };
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      resultBox.className = 'result-box';
+      resultBox.removeAttribute('style');
+
+      const onSuccess = function() {
+        btn.disabled = false;
+        btn.textContent = 'Save';
+        resultBox.className = 'result-box success';
+        resultBox.textContent = 'Saved.';
+        loadStaffTable();
+        setTimeout(closeForm, 900);
+      };
+      const onFailure = function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Save';
+        resultBox.className = 'result-box error';
+        resultBox.textContent = err.message || String(err);
+      };
+
+      if (editingEmail) {
+        google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onFailure).editStaffMember(editingEmail, staffData);
+      } else {
+        google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onFailure).addStaffMember(staffData);
+      }
+    }
+
+    function toggleActive(email, makeActive) {
+      if (!confirm((makeActive ? 'Reactivate ' : 'Deactivate ') + email + '?')) return;
+
+      google.script.run
+        .withSuccessHandler(function() { loadStaffTable(); })
+        .withFailureHandler(function(err) { alert(err.message || String(err)); })
+        .setStaffActiveStatus(email, makeActive);
+    }
+
+    loadPageData();
+  </script>
+
+</body>
+</html>

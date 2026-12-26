@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    .settings-card {
+      background: var(--brand-white);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 28px 32px;
+      max-width: 480px;
+      margin-bottom: 28px;
+    }
+    .settings-card.wide {
+      max-width: 680px;
+    }
+    .settings-card h2 {
+      margin: 0 0 6px 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .settings-card p.hint {
+      color: var(--ink-muted);
+      font-size: 0.85rem;
+      margin: 0 0 20px 0;
+      line-height: 1.4;
+    }
+    .settings-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .settings-row select,
+    .settings-row input[type=number],
+    .settings-row input[type=date],
+    .settings-row input[type=text] {
+      flex: 1;
+    }
+    input[type=number] {
+      width: 90px;
+    }
+    .current-val {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-top: 10px;
+    }
+    .current-val strong {
+      color: var(--ink-secondary);
+    }
+
+    /* Magazine Editorial Team Picker */
+    .mag-pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .mag-editor-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fef9c3;
+      color: #854d0e;
+      border: 1px solid #fde047;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .mag-editor-pill button {
+      background: none;
+      border: none;
+      color: #854d0e;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 0.9rem;
+      line-height: 1;
+    }
+    .mag-checklist {
+      max-height: 290px;
+      overflow-y: auto;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 8px;
+      background: #f8fafc;
+      margin-top: 12px;
+    }
+    .mag-student-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--brand-white);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .mag-student-row:last-child {
+      margin-bottom: 0;
+    }
+    .mag-class-tag {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+  <h1>Admin settings</h1>
+
+  <!-- ── Current term ──────────────────────────────────── -->
+  <div class="settings-card">
+    <h2>Current term</h2>
+    <p class="hint">All grade entry pages use this term. Teachers never pick a term themselves.</p>
+    <div class="settings-row">
+      <select id="term-select">
+        <option value="Term 1" <?= currentTerm === 'Term 1' ? 'selected' : '' ?>>Term 1</option>
+        <option value="Term 2" <?= currentTerm === 'Term 2' ? 'selected' : '' ?>>Term 2</option>
+        <option value="Term 3" <?= currentTerm === 'Term 3' ? 'selected' : '' ?>>Term 3</option>
+      </select>
+      <button class="btn btn-primary" onclick="saveTerm(event)">Save</button>
+    </div>
+    <p class="current-val">Currently active: <strong id="current-term-display"><?= currentTerm ?></strong></p>
+    <div id="term-result" class="result-box"></div>
+  </div>
+
+  <!-- ── Parent conference schedule ────────────────────── -->
+  <div class="settings-card">
+    <h2>Parent conference schedule</h2>
+    <p class="hint">
+      Set the upcoming end-of-term Parent Meeting date. This automatically updates the countdown banner and default meeting date for all teachers.
+    </p>
+    <div class="settings-row">
+      <input type="date" id="conf-date-input">
+      <button class="btn btn-primary" onclick="saveConfDate(event)">Save</button>
+    </div>
+    <p class="current-val">Currently scheduled: <strong id="current-conf-date-display">Loading…</strong></p>
+    <div id="conf-date-result" class="result-box"></div>
+  </div>
+
+  <!-- ── Total unit count ───────────────────────────────── -->
+  <div class="settings-card">
+    <h2>Unit assessments per academic year</h2>
+    <p class="hint">
+      Total number of unit exams the school runs across all three terms.
+      Teachers' dropdown will show units not yet entered for each class and subject.
+      Default is 9.
+    </p>
+    <div class="settings-row">
+      <input type="number" id="unit-count-input" min="1" max="30" value="<?= totalUnitCount ?>" placeholder="e.g. 9">
+      <button class="btn btn-primary" onclick="saveUnitCount(event)">Save</button>
+    </div>
+    <p class="current-val">Currently configured: <strong id="current-unit-count-display"><?= totalUnitCount ?></strong> units</p>
+    <div id="unit-result" class="result-box"></div>
+  </div>
+
+  <!-- ── The Rhino Roar Editorial Team ─────────────────── -->
+  <div class="settings-card wide">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:6px;">
+      <div>
+        <h2>📰 The Rhino Roar — Student Editorial Team</h2>
+        <p class="hint" style="margin-bottom:12px;">
+          Select students from the active roster who should have <strong>✍️ Editorial Studio</strong> access to publish weekly polls, set Brain Gym puzzles, and review reader submissions.
+        </p>
+      </div>
+      <button type="button" id="save-mag-team-btn" class="btn btn-primary" onclick="saveMagazineTeam(event)">Save team</button>
+    </div>
+
+    <div id="magSelectedBadges" class="mag-pills-wrap"></div>
+
+    <div class="settings-row">
+      <input type="text" id="magStudentSearch" onkeyup="filterMagStudentList()" placeholder="Search student by name or email…">
+      <select id="magClassFilter" onchange="filterMagStudentList()" style="max-width:160px;">
+        <option value="">All classes</option>
+      </select>
+    </div>
+
+    <div id="magStudentChecklist" class="mag-checklist">
+      <div style="padding:10px; color:var(--ink-muted); font-size:0.84rem;">Loading active students…</div>
+    </div>
+
+    <div id="mag-team-result" class="result-box" style="margin-top:12px;"></div>
+  </div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+<script>
+  let MAG_STUDENTS = [];
+
+  window.addEventListener('DOMContentLoaded', function() {
+    google.script.run
+      .withSuccessHandler(function(dateStr) {
+        if (dateStr) {
+          document.getElementById('conf-date-input').value = dateStr;
+          document.getElementById('current-conf-date-display').textContent = formatDisplayDate(dateStr);
+        }
+      })
+      .getConfiguredParentConferenceDate();
+
+    loadAdminMagazineTeam();
+  });
+
+  function escHtml(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function loadAdminMagazineTeam() {
+    google.script.run
+      .withSuccessHandler(function(students) {
+        MAG_STUDENTS = students || [];
+        const classes = Array.from(new Set(MAG_STUDENTS.map(function(s) { return s.className; }).filter(Boolean)));
+        const sel = document.getElementById('magClassFilter');
+        sel.innerHTML = '<option value="">All classes</option>' +
+          classes.map(function(c) { return '<option value="' + escHtml(c) + '">' + escHtml(c) + '</option>'; }).join('');
+        renderSelectedEditorPills();
+        filterMagStudentList();
+      })
+      .withFailureHandler(function(err) {
+        document.getElementById('magStudentChecklist').innerHTML =
+          '<div style="padding:10px; color:#b91c1c; font-size:0.84rem;">' + escHtml(err.message || String(err)) + '</div>';
+      })
+      .getAdminMagazineTeamData();
+  }
+
+  function toggleMagEditor(email) {
+    const st = MAG_STUDENTS.find(function(s) { return s.email === email; });
+    if (st) st.isEditor = !st.isEditor;
+    renderSelectedEditorPills();
+    filterMagStudentList();
+  }
+
+  function renderSelectedEditorPills() {
+    const chosen = MAG_STUDENTS.filter(function(s) { return s.isEditor; });
+    const box = document.getElementById('magSelectedBadges');
+    if (!chosen.length) {
+      box.innerHTML = '<span style="font-size:0.8rem; color:var(--ink-muted);">No student editors selected yet.</span>';
+      return;
+    }
+    box.innerHTML = chosen.map(function(s) {
+      const safeEmail = s.email.replace(/'/g, "\\'");
+      return '<span class="mag-editor-pill">' +
+        escHtml(s.name) + ' (' + escHtml(s.className) + ')' +
+        '<button type="button" onclick="toggleMagEditor(\'' + safeEmail + '\')" title="Remove">×</button>' +
+      '</span>';
+    }).join('');
+  }
+
+  function filterMagStudentList() {
+    const q = (document.getElementById('magStudentSearch').value || '').toLowerCase().trim();
+    const cls = document.getElementById('magClassFilter').value;
+    const listBox = document.getElementById('magStudentChecklist');
+
+    const filtered = MAG_STUDENTS.filter(function(s) {
+      if (cls && s.className !== cls) return false;
+      if (q && !(s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q) || s.className.toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+    if (!filtered.length) {
+      listBox.innerHTML = '<div style="padding:10px; color:var(--ink-muted); font-size:0.84rem;">No matching active students with school emails found.</div>';
+      return;
+    }
+
+    listBox.innerHTML = filtered.map(function(s) {
+      const safeEmail = s.email.replace(/'/g, "\\'");
+      return '<label class="mag-student-row">' +
+        '<span style="display:flex; align-items:center; gap:10px;">' +
+          '<input type="checkbox" ' + (s.isEditor ? 'checked' : '') + ' onchange="toggleMagEditor(\'' + safeEmail + '\')">' +
+          '<span><strong>' + escHtml(s.name) + '</strong> <small style="color:var(--ink-muted);">(' + escHtml(s.email) + ')</small></span>' +
+        '</span>' +
+        '<span class="mag-class-tag">' + escHtml(s.className) + '</span>' +
+      '</label>';
+    }).join('');
+  }
+
+  function saveMagazineTeam(event) {
+    const btn = event.target;
+    const resultBox = document.getElementById('mag-team-result');
+    const chosen = MAG_STUDENTS
+      .filter(function(s) { return s.isEditor; })
+      .map(function(s) {
+        return { email: s.email, name: s.name, className: s.className };
+      });
+
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    resultBox.className = 'result-box';
+    resultBox.removeAttribute('style');
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.textContent = 'Save team';
+        resultBox.className = 'result-box success';
+        resultBox.textContent = 'Editorial team updated (' + res.count + ' student editor' + (res.count === 1 ? '' : 's') + ' active).';
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Save team';
+        resultBox.className = 'result-box error';
+        resultBox.textContent = err.message || String(err);
+      })
+      .saveAdminMagazineTeam(chosen);
+  }
+
+  function formatDisplayDate(dateStr) {
+    const parts = String(dateStr).split('-');
+    if (parts.length !== 3) return dateStr;
+    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return d.toLocaleDateString('en-GB', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+  }
+
+  function saveConfDate(event) {
+    const newDate = document.getElementById('conf-date-input').value;
+    const resultBox = document.getElementById('conf-date-result');
+    const btn = event.target;
+
+    if (!newDate) {
+      resultBox.className = 'result-box error';
+      resultBox.textContent = 'Please select a valid meeting date.';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    resultBox.className = 'result-box';
+    resultBox.removeAttribute('style');
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.textContent = 'Save';
+        document.getElementById('current-conf-date-display').textContent = formatDisplayDate(res.date);
+        resultBox.className = 'result-box success';
+        resultBox.textContent = 'Parent conference date updated to ' + formatDisplayDate(res.date) + '.';
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Save';
+        resultBox.className = 'result-box error';
+        resultBox.textContent = err.message || String(err);
+      })
+      .saveParentConferenceDateSetting(newDate);
+  }
+
+  function saveTerm(event) {
+    const newTerm = document.getElementById('term-select').value;
+    const resultBox = document.getElementById('term-result');
+    const btn = event.target;
+
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    resultBox.className = 'result-box';
+    resultBox.removeAttribute('style');
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.textContent = 'Save';
+        document.getElementById('current-term-display').textContent = res.newTerm;
+        resultBox.className = 'result-box success';
+        resultBox.textContent = 'Term updated to ' + res.newTerm + '.';
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Save';
+        resultBox.className = 'result-box error';
+        resultBox.textContent = err.message || String(err);
+      })
+      .setCurrentTerm(newTerm);
+  }
+
+  function saveUnitCount(event) {
+    const newCount = document.getElementById('unit-count-input').value.trim();
+    const resultBox = document.getElementById('unit-result');
+    const btn = event.target;
+
+    const parsed = parseInt(newCount, 10);
+    if (isNaN(parsed) || parsed < 1 || parsed > 30) {
+      resultBox.className = 'result-box error';
+      resultBox.textContent = 'Please enter a whole number between 1 and 30.';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    resultBox.className = 'result-box';
+    resultBox.removeAttribute('style');
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.textContent = 'Save';
+        document.getElementById('current-unit-count-display').textContent = res.newCount;
+        resultBox.className = 'result-box success';
+        resultBox.textContent = 'Unit count updated to ' + res.newCount + '.';
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Save';
+        resultBox.className = 'result-box error';
+        resultBox.textContent = err.message || String(err);
+      })
+      .setTotalUnitCount(parsed);
+  }
+</script>
+
+</body>
+</html>

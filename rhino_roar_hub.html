@@ -1,0 +1,402 @@
+<style>
+  .rr-container { max-width: 1100px; margin: 0 auto; padding: 16px; font-family: inherit; }
+  .rr-banner { display: flex; justify-content: space-between; align-items: center; background: #1e293b; color: #fff; padding: 20px; border-radius: 12px; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
+  .rr-badge { background: #f59e0b; color: #111; font-weight: 700; font-size: 11px; padding: 3px 8px; border-radius: 6px; letter-spacing: 0.5px; }
+  .rr-banner h2 { margin: 6px 0 4px 0; }
+  .rr-banner p { margin: 0; color: #cbd5e1; font-size: 14px; }
+  .rr-actions-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .rr-reactions button { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 14px; border-radius: 20px; cursor: pointer; font-size: 15px; transition: 0.15s; }
+  .rr-reactions button:hover { background: rgba(255,255,255,0.25); }
+  .rr-studio-toggle { background: #facc15; color: #0f172a; border: none; padding: 8px 14px; border-radius: 20px; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .rr-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+  @media (max-width: 820px) { .rr-grid { grid-template-columns: 1fr; } }
+  .rr-reader-card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .rr-sidebar { display: flex; flex-direction: column; gap: 14px; }
+  .rr-card { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; }
+  .rr-card h4 { margin: 0 0 8px 0; color: #0f172a; display: flex; justify-content: space-between; align-items: center; }
+  .rr-kudos-pill { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+  .rr-card input, .rr-card select, .rr-card textarea { width: 100%; margin-bottom: 10px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-family: inherit; font-size: 13px; }
+  .rr-card button, .rr-poll-btn { width: 100%; background: #2563eb; color: #fff; border: none; padding: 9px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-top: 4px; transition: 0.15s; }
+  .rr-card button:hover, .rr-poll-btn:hover { background: #1d4ed8; }
+  .rr-poll-btn.voted { background: #0f172a; border: 2px solid #facc15; }
+  .rr-poll-btn:disabled { opacity: 0.85; cursor: default; }
+  .rr-answer { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; padding: 10px; border-radius: 8px; font-size: 13px; margin-top: 8px; }
+  .rr-try-msg { background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; padding: 10px; border-radius: 8px; font-size: 13px; margin-top: 8px; }
+  .rr-champs { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #334155; }
+  .rr-archive-section { margin-top: 24px; }
+  .rr-archive-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 10px; }
+  .rr-archive-item { background: #fff; padding: 14px; border-radius: 10px; border: 1px solid #e2e8f0; cursor: pointer; transition: 0.15s; }
+  .rr-archive-item:hover { border-color: #2563eb; transform: translateY(-2px); }
+  .rr-q-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+  .rr-q-item label { display: block; font-size: 12.5px; font-weight: 700; color: #0f172a; margin-bottom: 6px; line-height: 1.4; }
+  .rr-q-item input { margin-bottom: 0; background: #fff; }
+
+  /* Editorial Studio Panel */
+  .rr-studio-panel { background: #fffbeb; border: 2px solid #f59e0b; border-radius: 14px; padding: 18px; margin-bottom: 20px; display: none; }
+  .rr-studio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+  @media (max-width: 820px) { .rr-studio-grid { grid-template-columns: 1fr; } }
+  .rr-sub-row { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+</style>
+
+<div id="rhino-roar-hub" class="rr-container">
+  <!-- Header Banner -->
+  <div class="rr-banner">
+    <div>
+      <span class="rr-badge">PUBLIC SPEAKING CLUB</span>
+      <h2 id="rr-latest-title">The Rhino Roar</h2>
+      <p id="rr-latest-meta">Loading latest Friday edition...</p>
+    </div>
+    <div class="rr-actions-row">
+      <div class="rr-reactions" id="rr-reaction-bar">
+        <button type="button" onclick="reactToIssue('👏')">👏 <span id="cnt-👏">0</span></button>
+        <button type="button" onclick="reactToIssue('😂')">😂 <span id="cnt-😂">0</span></button>
+        <button type="button" onclick="reactToIssue('🔥')">🔥 <span id="cnt-🔥">0</span></button>
+      </div>
+      <button type="button" id="rr-studio-btn" class="rr-studio-toggle" style="display:none;" onclick="toggleEditorStudio()">✍️ Editorial Studio</button>
+    </div>
+  </div>
+
+  <!-- Hidden Editorial Control Panel -->
+  <div id="rr-studio-panel" class="rr-studio-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0; color:#92400e;">✍️ Rhino Roar Editorial Studio</h3>
+      <button type="button" id="rr-sync-btn" onclick="syncDriveFromStudio()" style="background:#0f172a; color:#fff; border:none; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:700; font-size:12px;">🔄 Sync New PDFs & Auto-Generate Quizzes</button>
+    </div>
+
+    <div class="rr-studio-grid">
+      <div class="rr-card">
+        <h4>🗳️ Post Weekly "Your Turn" Poll</h4>
+        <input type="text" id="ed-poll-q" placeholder="Question (e.g., Should Friday be Back in Time Day?)">
+        <input type="text" id="ed-poll-opts" placeholder="Options separated by commas (e.g., Yes!, No, Maybe)">
+        <button type="button" onclick="createNewPoll()">Publish Live Poll</button>
+      </div>
+
+      <div class="rr-card">
+        <h4>🧠 Set Weekly Brain Gym & Answer Lock</h4>
+        <input type="text" id="ed-gym-title" placeholder="Puzzle Title (e.g., Week 4 Word Scramble)">
+        <input type="text" id="ed-gym-prompt" placeholder="Instructions or clue for readers">
+        <input type="text" id="ed-gym-ans" placeholder="Correct Answer (auto-graded for +5 House Kudos)">
+        <label style="font-size:12px; color:#475569; font-weight:600;">Unlock Answer Key On:</label>
+        <input type="date" id="ed-gym-date">
+        <button type="button" onclick="createNewGym()">Save Brain Gym</button>
+      </div>
+    </div>
+
+    <div class="rr-card" style="margin-top:16px;">
+      <h4>📬 Reader Pitches, Book Recs & Club Applications</h4>
+      <div id="ed-submissions-list" style="font-size:13px; color:#64748b;">No submissions yet.</div>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="rr-grid">
+    <div class="rr-reader-card">
+      <iframe id="rr-pdf-frame" src="" width="100%" height="680px" frameborder="0" allow="autoplay"></iframe>
+    </div>
+
+    <div class="rr-sidebar">
+      <!-- Weekly Poll -->
+      <div class="rr-card" id="rr-poll-card" style="display:none;">
+        <h4>🗳️ Your Turn: Weekly Debate</h4>
+        <p id="rr-poll-question" style="font-size:14px; font-weight:600;"></p>
+        <div id="rr-poll-options"></div>
+      </div>
+
+      <!-- Brain Gym with Auto-Extracted Magazine Questions & House Kudos -->
+      <div class="rr-card" id="rr-gym-card" style="display:none;">
+        <h4>
+          <span>🧠 Brain Gym</span>
+          <span class="rr-kudos-pill">+5 House Kudos</span>
+        </h4>
+        <p id="rr-gym-title" style="font-size:14px; font-weight:700; margin-bottom:4px;"></p>
+        <p id="rr-gym-prompt" style="font-size:13px; color:#334155; margin-top:0;"></p>
+
+        <div id="rr-gym-input-box"></div>
+
+        <div id="rr-gym-status"></div>
+        <div id="rr-gym-champs" class="rr-champs" style="display:none;"></div>
+      </div>
+
+      <!-- Reader Pitch Box -->
+      <div class="rr-card">
+        <h4>✍️ Write for The Rhino Roar</h4>
+        <select id="rr-sub-cat">
+          <option value="Story Tip">News / Story Tip</option>
+          <option value="Book Rec">Book Recommendation</option>
+          <option value="Event Idea">School Event Proposal</option>
+          <option value="Club Application">Join Editorial / Delivery Team</option>
+        </select>
+        <textarea id="rr-sub-text" rows="3" placeholder="Share your idea with the editorial team..."></textarea>
+        <button type="button" onclick="sendIdeaToEditors()">Submit to Editors</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Past Editions Archive Shelf -->
+  <div class="rr-archive-section">
+    <h3>📚 Previous Editions Archive (Click any edition to read & answer its quiz)</h3>
+    <div id="rr-archive-grid" class="rr-archive-grid"></div>
+  </div>
+</div>
+
+<script>
+  let hubDataCache = null;
+  let currentEditionId = null;
+  let currentPollId = null;
+  let currentPollOptions = [];
+  let currentUserPollVote = null;
+  let currentPuzzleId = null;
+
+  function loadRhinoRoarHub() {
+    google.script.run.withSuccessHandler(renderRhinoRoarHub).getRhinoRoarHubData();
+  }
+
+  function toggleEditorStudio() {
+    const panel = document.getElementById("rr-studio-panel");
+    panel.style.display = panel.style.display === "block" ? "none" : "block";
+  }
+
+  function renderRhinoRoarHub(data) {
+    hubDataCache = data;
+    if (data && data.canEdit) {
+      document.getElementById("rr-studio-btn").style.display = "inline-block";
+      renderSubmissionsInbox(data.submissions || []);
+    }
+
+    if (!data || !data.latest) {
+      document.getElementById("rr-latest-meta").innerText = "No editions published yet. Drop a PDF into the Rhino Roar folder and sync!";
+      return;
+    }
+
+    const archiveGrid = document.getElementById("rr-archive-grid");
+    archiveGrid.innerHTML = data.archive.map(ed => `
+      <div class="rr-archive-item" onclick='selectEdition(${JSON.stringify(ed).replace(/'/g, "&#39;")}, false)'>
+        <strong>Week ${ed.week}</strong> • <span>${ed.date}</span>
+        <div style="margin:6px 0; font-weight:600;">${ed.title}</div>
+        <small style="color:#64748b;">👀 ${ed.reads} reads</small>
+      </div>
+    `).join("");
+
+    selectEdition(data.latest, true);
+  }
+
+  function renderEditionInteractive_(editionId, isInitialLoad) {
+    if (!hubDataCache) return;
+
+    // Match poll to selected edition (or fall back to latest active poll)
+    const matchedPoll = (hubDataCache.allPolls || []).find(p => p.editionId === editionId)
+      || (isInitialLoad ? hubDataCache.activePoll : null);
+
+    if (matchedPoll) {
+      currentPollId = matchedPoll.pollId;
+      currentPollOptions = matchedPoll.options;
+      currentUserPollVote = matchedPoll.userVote || null;
+      document.getElementById("rr-poll-card").style.display = "block";
+      document.getElementById("rr-poll-question").innerText = matchedPoll.question;
+      renderPollOptions(matchedPoll.options, matchedPoll.votes, currentUserPollVote);
+    } else {
+      document.getElementById("rr-poll-card").style.display = "none";
+    }
+
+    // Match Brain Gym quiz to selected edition (or fall back to latest puzzle)
+    const matchedPuzzle = (hubDataCache.allPuzzles || []).find(pz => pz.editionId === editionId)
+      || (isInitialLoad ? hubDataCache.activePuzzle : null);
+
+    if (matchedPuzzle) {
+      currentPuzzleId = matchedPuzzle.puzzleId;
+      document.getElementById("rr-gym-card").style.display = "block";
+      document.getElementById("rr-gym-title").innerText = matchedPuzzle.title;
+
+      const inputBox = document.getElementById("rr-gym-input-box");
+      const statusBox = document.getElementById("rr-gym-status");
+      let multiData = null;
+      try { multiData = JSON.parse(matchedPuzzle.prompt); } catch (e) {}
+
+      if (multiData && multiData.isMultiQuestion && Array.isArray(multiData.questions)) {
+        document.getElementById("rr-gym-prompt").innerText = `Answer all ${multiData.questions.length} questions from this magazine:`;
+        inputBox.innerHTML = multiData.questions.map((item, idx) => `
+          <div class="rr-q-item">
+            <label>${idx + 1}. ${item.q}</label>
+            <input type="text" class="rr-multi-ans" placeholder="Type your answer...">
+          </div>
+        `).join("") + `<button type="button" id="rr-gym-submit-btn" onclick="submitGymGuess(true)">Submit All Answers</button>`;
+      } else {
+        document.getElementById("rr-gym-prompt").innerText = matchedPuzzle.prompt || "";
+        inputBox.innerHTML = `
+          <input type="text" id="rr-gym-user-ans" placeholder="Type your answer to earn House Kudos...">
+          <button type="button" id="rr-gym-submit-btn" onclick="submitGymGuess(false)">Submit Answer</button>
+        `;
+      }
+
+      if (matchedPuzzle.myAttempt) {
+        inputBox.style.display = "none";
+        statusBox.innerHTML = matchedPuzzle.myAttempt.correct
+          ? `<div class="rr-answer">✅ ${matchedPuzzle.myAttempt.answer}</div>`
+          : `<div class="rr-try-msg">${matchedPuzzle.myAttempt.answer}. Official answers unlock ${matchedPuzzle.unlockDate}.</div>`;
+      } else if (matchedPuzzle.answerKey) {
+        inputBox.style.display = "none";
+        statusBox.innerHTML = `<div class="rr-answer"><strong>Answer Key:</strong> ${matchedPuzzle.answerKey}</div>`;
+      } else {
+        inputBox.style.display = "block";
+        statusBox.innerHTML = `<small style="color:#64748b;">🔒 Official answers unlock ${matchedPuzzle.unlockDate}</small>`;
+      }
+
+      renderBrainGymWinners(matchedPuzzle.winners || []);
+    } else {
+      document.getElementById("rr-gym-card").style.display = "none";
+    }
+  }
+
+  function renderBrainGymWinners(winners) {
+    const box = document.getElementById("rr-gym-champs");
+    if (!winners || !winners.length) {
+      box.style.display = "none";
+      return;
+    }
+    box.style.display = "block";
+    box.innerHTML = `<strong>🏆 Brain Gym Champions (+5 pts):</strong><br>` +
+      winners.map((w, idx) => `${idx + 1}. ${w.name} (${w.house})`).join("<br>");
+  }
+
+  function submitGymGuess(isMulti) {
+    const btn = document.getElementById("rr-gym-submit-btn");
+    let payload = "";
+
+    if (isMulti) {
+      const inputs = Array.from(document.querySelectorAll(".rr-multi-ans"));
+      const answers = inputs.map(inp => inp.value.trim());
+      if (answers.some(a => !a)) return alert("Please answer all questions before submitting!");
+      payload = JSON.stringify(answers);
+    } else {
+      payload = document.getElementById("rr-gym-user-ans").value.trim();
+      if (!payload) return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = "Checking...";
+    google.script.run
+      .withSuccessHandler(res => {
+        document.getElementById("rr-gym-input-box").style.display = "none";
+        document.getElementById("rr-gym-status").innerHTML = res.correct
+          ? `<div class="rr-answer">${res.message}</div>`
+          : `<div class="rr-try-msg">${res.message}</div>`;
+        renderBrainGymWinners(res.winners || []);
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        btn.innerText = isMulti ? "Submit All Answers" : "Submit Answer";
+        alert(err.message || String(err));
+      })
+      .submitBrainGymAnswer(currentPuzzleId, payload);
+  }
+
+  function selectEdition(ed, isInitialLoad) {
+    currentEditionId = ed.editionId;
+    document.getElementById("rr-latest-title").innerText = ed.title;
+    document.getElementById("rr-latest-meta").innerText = `Published ${ed.date} • By ${ed.publishers}`;
+    document.getElementById("rr-pdf-frame").src = ed.previewUrl;
+    ["👏", "😂", "🔥"].forEach(emoji => {
+      document.getElementById("cnt-" + emoji).innerText = ed.reactions[emoji] || 0;
+    });
+    renderEditionInteractive_(ed.editionId, isInitialLoad);
+    if (!isInitialLoad) {
+      google.script.run.incrementMagazineReadCount(ed.editionId);
+    }
+  }
+
+  function reactToIssue(emoji) {
+    if (!currentEditionId) return;
+    google.script.run.withSuccessHandler(updated => {
+      ["👏", "😂", "🔥"].forEach(e => {
+        document.getElementById("cnt-" + e).innerText = updated[e] || 0;
+      });
+    }).recordMagazineReaction(currentEditionId, emoji);
+  }
+
+  function renderPollOptions(options, votes, userVote) {
+    const total = Object.values(votes).reduce((a, b) => a + b, 0) || 1;
+    document.getElementById("rr-poll-options").innerHTML = options.map(opt => {
+      const count = votes[opt] || 0;
+      const pct = Math.round((count / total) * 100);
+      const isMine = userVote === opt;
+      return `<button type="button" class="rr-poll-btn ${isMine ? 'voted' : ''}" ${userVote ? 'disabled' : ''} onclick="votePoll('${opt.replace(/'/g, "\\'")}')">${isMine ? '✓ ' : ''}${opt} (${pct}%)</button>`;
+    }).join("") + (userVote ? `<div style="font-size:12px; color:#64748b; margin-top:6px;">✓ Your vote has been recorded.</div>` : "");
+  }
+
+  function votePoll(option) {
+    google.script.run
+      .withSuccessHandler(updatedVotes => {
+        currentUserPollVote = option;
+        renderPollOptions(currentPollOptions, updatedVotes, option);
+      })
+      .withFailureHandler(err => alert(err.message || String(err)))
+      .submitPollVote(currentPollId, option);
+  }
+
+  function sendIdeaToEditors() {
+    const cat = document.getElementById("rr-sub-cat").value;
+    const text = document.getElementById("rr-sub-text").value.trim();
+    if (!text) return;
+    google.script.run.withSuccessHandler(res => {
+      alert(res.message);
+      document.getElementById("rr-sub-text").value = "";
+    }).submitStudentIdea(cat, text);
+  }
+
+  function createNewPoll() {
+    const q = document.getElementById("ed-poll-q").value.trim();
+    const opts = document.getElementById("ed-poll-opts").value.split(",").map(s => s.trim()).filter(Boolean);
+    if (!q || opts.length < 2) return alert("Enter a question and at least 2 comma-separated options.");
+    google.script.run.withSuccessHandler(() => {
+      alert("Live poll published!");
+      loadRhinoRoarHub();
+    }).publishNewMagazinePoll(q, opts);
+  }
+
+  function createNewGym() {
+    const title = document.getElementById("ed-gym-title").value.trim();
+    const prompt = document.getElementById("ed-gym-prompt").value.trim();
+    const ans = document.getElementById("ed-gym-ans").value.trim();
+    const dt = document.getElementById("ed-gym-date").value;
+    if (!title || !ans) return alert("Enter a puzzle title and answer key.");
+    google.script.run.withSuccessHandler(() => {
+      alert("Brain Gym saved!");
+      loadRhinoRoarHub();
+    }).publishNewBrainGym(title, prompt, ans, dt);
+  }
+
+  function syncDriveFromStudio() {
+    const btn = document.getElementById("rr-sync-btn");
+    btn.disabled = true;
+    btn.innerText = "⏳ Reading PDF & Generating Quizzes...";
+    google.script.run.withSuccessHandler(() => {
+      btn.disabled = false;
+      btn.innerText = "🔄 Sync New PDFs & Auto-Generate Quizzes";
+      alert("Synced Drive & generated questions for new editions!");
+      loadRhinoRoarHub();
+    }).syncNewMagazineEditions();
+  }
+
+  function renderSubmissionsInbox(subs) {
+    const box = document.getElementById("ed-submissions-list");
+    if (!subs.length) return;
+    box.innerHTML = subs.map(s => `
+      <div class="rr-sub-row">
+        <div>
+          <strong>[${s.category}]</strong> by <em>${s.userName}</em> (${s.date})<br>
+          <span>${s.content}</span>
+        </div>
+        <div>
+          <span style="font-weight:700; color:#1d4ed8; margin-right:8px;">${s.status}</span>
+          ${s.status === "Pending" ? `<button type="button" onclick="markSubFeatured(${s.rowNumber})" style="width:auto; padding:5px 10px; font-size:12px;">⭐ Feature</button>` : ""}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function markSubFeatured(rowNum) {
+    google.script.run.withSuccessHandler(() => loadRhinoRoarHub()).updateSubmissionStatus(rowNum, "Featured");
+  }
+
+  document.addEventListener("DOMContentLoaded", loadRhinoRoarHub);
+</script>

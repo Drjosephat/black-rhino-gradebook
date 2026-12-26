@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    .planner-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .planner-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .planner-card h2 {
+      margin-top: 0;
+      margin-bottom: 14px;
+      font-size: 1.05rem;
+      color: #191975;
+      border-bottom: 2px solid #ffcf00;
+      padding-bottom: 6px;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field-group label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .field-group input,
+    .field-group select,
+    .field-group textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      box-sizing: border-box;
+    }
+    .field-group textarea {
+      min-height: 76px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+    .field-group input:focus,
+    .field-group select:focus,
+    .field-group textarea:focus {
+      outline: none;
+      border-color: #191975;
+      box-shadow: 0 0 0 2px rgba(25, 25, 117, 0.12);
+    }
+    .sections-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 14px;
+    }
+    .btn-ai {
+      background-color: #191975;
+      color: #ffcf00;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .btn-ai:hover {
+      background-color: #121259;
+    }
+    .btn-ai:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background-color: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.86rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-secondary:hover {
+      background-color: #e2e8f0;
+    }
+    .drive-links-box {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-top: 14px;
+      display: none;
+    }
+    .drive-links-box.show {
+      display: block;
+    }
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    .history-table th,
+    .history-table td {
+      border: 1px solid #e2e8f0;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    .history-table th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    /* Clean A4 Print Layout */
+    @media print {
+      .topbar, .sidebar, .sidebar-backdrop, .no-print, #history-card {
+        display: none !important;
+      }
+      .shell-body, .content, .app-shell {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+      }
+      .planner-card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      textarea, input, select {
+        border: 1px solid #94a3b8 !important;
+        resize: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+    <h1 style="margin:0;">Cambridge Lesson Planner</h1>
+    <button type="button" class="btn-secondary no-print" onclick="window.print()">🖨 Print Lesson Plan</button>
+  </div>
+
+  <!-- STEP 1: LESSON DETAILS & AI GENERATOR -->
+  <div class="planner-card">
+    <h2>1. Lesson Setup & Curriculum Alignment</h2>
+
+    <div class="planner-grid">
+      <div class="field-group">
+        <label>Class *</label>
+        <select id="lp-class" onchange="onLpClassChange()">
+          <option value="">— Select class —</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label>Subject / Learning Area *</label>
+        <select id="lp-subject" onchange="onLpSubjectChange()" disabled>
+          <option value="">— Select class first —</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label>Curriculum Topic *</label>
+        <select id="lp-topic" disabled>
+          <option value="">— Select subject first —</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label>Sub-Topic / Lesson Focus (Optional)</label>
+        <input type="text" id="lp-subtopic" placeholder="e.g. Counting in tens using number lines">
+      </div>
+
+      <div class="field-group">
+        <label>Lesson Date</label>
+        <input type="date" id="lp-date">
+      </div>
+
+      <div class="field-group">
+        <label>Duration</label>
+        <select id="lp-duration">
+          <option value="30 minutes">30 minutes</option>
+          <option value="40 minutes" selected>40 minutes</option>
+          <option value="45 minutes">45 minutes</option>
+          <option value="60 minutes">60 minutes</option>
+          <option value="80 minutes (Double)">80 minutes (Double)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-group no-print">
+      <label>Quick Teacher Notes for AI Draft (Optional — e.g. outdoor activity, group work, specific resources)</label>
+      <input type="text" id="lp-notes" placeholder="e.g. Include a hands-on group activity and support for visual learners">
+    </div>
+
+    <div class="btn-row no-print">
+      <button type="button" class="btn-ai" id="btn-generate-ai" onclick="generateAiDraft()">
+        ✨ Auto-Generate Cambridge Lesson Plan Draft
+      </button>
+      <button type="button" class="btn-secondary" onclick="clearPlanFields()">
+        Clear Fields
+      </button>
+      <span id="ai-status" style="font-size:0.85rem; color:#475569;"></span>
+    </div>
+  </div>
+
+  <!-- STEP 2: EDITABLE CAMBRIDGE LESSON PLAN TEMPLATE -->
+  <div class="planner-card">
+    <h2>2. Lesson Plan Content (Review & Edit Before Saving)</h2>
+
+    <div class="sections-grid">
+      <div class="field-group">
+        <label>Learning Objectives (Cambridge / EYFS Alignment)</label>
+        <textarea id="lp-objectives" placeholder="What students will know, understand, or be able to do by the end of the lesson..."></textarea>
+      </div>
+
+      <div class="planner-grid" style="margin-bottom:0;">
+        <div class="field-group">
+          <label>Key Vocabulary & Concepts</label>
+          <textarea id="lp-vocab" placeholder="Key terms to introduce and reinforce..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label>Teaching & Learning Resources / Materials</label>
+          <textarea id="lp-resources" placeholder="Textbooks, manipulatives, flashcards, projector, worksheets..."></textarea>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Starter / Introduction (Hook & Prior Knowledge)</label>
+        <textarea id="lp-starter" placeholder="Warm-up activity, recap of previous lesson, engaging hook..."></textarea>
+      </div>
+
+      <div class="field-group">
+        <label>Main Teaching & Guided Instruction</label>
+        <textarea id="lp-main" style="min-height:105px;" placeholder="Teacher explanation, modeling, demonstrations, key questions..."></textarea>
+      </div>
+
+      <div class="field-group">
+        <label>Independent / Group Practice Activity</label>
+        <textarea id="lp-practice" placeholder="Structured tasks students complete individually, in pairs, or in groups..."></textarea>
+      </div>
+
+      <div class="planner-grid" style="margin-bottom:0;">
+        <div class="field-group">
+          <label>Differentiation (Support & Extension Challenge)</label>
+          <textarea id="lp-diff" placeholder="Scaffolding for learners needing support + extension challenge for fast finishers..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label>Plenary & Formative Assessment</label>
+          <textarea id="lp-plenary" placeholder="Exit check, review questions, summarizing key takeaways..."></textarea>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Homework / Follow-Up & Teacher Reflection</label>
+        <textarea id="lp-homework" placeholder="Homework task, next lesson link, or post-lesson reflection notes..."></textarea>
+      </div>
+    </div>
+
+    <div class="btn-row no-print">
+      <button type="button" class="btn btn-primary" id="btn-save-drive" onclick="saveToDrive()">
+        💾 Save to My Google Drive (Google Doc + PDF)
+      </button>
+      <button type="button" class="btn-secondary" onclick="window.print()">
+        🖨 Print / Save as PDF
+      </button>
+    </div>
+
+    <div id="save-error" class="result-box error" style="margin-top:12px;"></div>
+
+    <div id="drive-links-box" class="drive-links-box no-print">
+      <strong style="color:#15803d; display:block; margin-bottom:8px;" id="drive-saved-msg">
+        Saved to your Google Drive!
+      </strong>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a id="link-open-doc" href="#" target="_blank" class="btn-secondary" style="background:#ffffff; border-color:#16a34a; color:#15803d;">
+          📄 Open & Edit in Google Docs (Shareable)
+        </a>
+        <a id="link-open-pdf" href="#" target="_blank" class="btn-secondary" style="background:#ffffff; border-color:#2563eb; color:#1d4ed8;">
+          📥 Open / Download PDF
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: TEACHER'S RECENT LESSON PLANS -->
+  <div class="planner-card no-print" id="history-card">
+    <h2>3. My Recent Lesson Plans (Click to Load & Reuse)</h2>
+    <div id="history-area">
+      <p style="font-size:0.85rem; color:#64748b;">Loading your saved lesson plans…</p>
+    </div>
+  </div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+<script>
+  const PLANNER_OPTIONS = <?!= plannerOptions ?>;
+  let SAVED_PLANS_CACHE = [];
+
+  (function initLessonPlanner() {
+    // Default date to today
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('lp-date').value = today;
+
+    // Populate classes
+    const classSel = document.getElementById('lp-class');
+    (PLANNER_OPTIONS.classes || []).forEach(function(c) {
+      const opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c;
+      classSel.appendChild(opt);
+    });
+
+    loadSavedHistory();
+  })();
+
+  function escHtml(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function onLpClassChange() {
+    const className = document.getElementById('lp-class').value;
+    const subjSel = document.getElementById('lp-subject');
+    const topicSel = document.getElementById('lp-topic');
+
+    subjSel.innerHTML = '<option value="">— Select subject —</option>';
+    topicSel.innerHTML = '<option value="">— Select subject first —</option>';
+    topicSel.disabled = true;
+
+    if (!className) {
+      subjSel.disabled = true;
+      return;
+    }
+
+    const subjects = (PLANNER_OPTIONS.subjectsByClass && PLANNER_OPTIONS.subjectsByClass[className]) || [];
+    subjects.forEach(function(s) {
+      const opt = document.createElement('option');
+      opt.value = s;
+      opt.textContent = s;
+      subjSel.appendChild(opt);
+    });
+    subjSel.disabled = false;
+  }
+
+  function onLpSubjectChange(preselectTopic) {
+    const className = document.getElementById('lp-class').value;
+    const subject = document.getElementById('lp-subject').value;
+    const topicSel = document.getElementById('lp-topic');
+
+    if (!className || !subject) {
+      topicSel.innerHTML = '<option value="">— Select subject first —</option>';
+      topicSel.disabled = true;
+      return;
+    }
+
+    topicSel.innerHTML = '<option value="">Loading topics…</option>';
+    topicSel.disabled = true;
+
+    google.script.run
+      .withSuccessHandler(function(topics) {
+        let html = '<option value="">— Select curriculum topic —</option>';
+        (topics || []).forEach(function(t) {
+          html += '<option value="' + escHtml(t) + '">' + escHtml(t) + '</option>';
+        });
+        html += '<option value="General / Custom Lesson">General / Custom Lesson (Specify in Sub-Topic)</option>';
+        topicSel.innerHTML = html;
+        topicSel.disabled = false;
+
+        if (preselectTopic) {
+          topicSel.value = preselectTopic;
+        }
+      })
+      .withFailureHandler(function() {
+        topicSel.innerHTML = '<option value="General / Custom Lesson">General / Custom Lesson</option>';
+        topicSel.disabled = false;
+      })
+      .getTopicsForLessonPlanner(className, subject);
+  }
+
+  function generateAiDraft() {
+    const className = document.getElementById('lp-class').value;
+    const subject = document.getElementById('lp-subject').value;
+    const topic = document.getElementById('lp-topic').value;
+    const subTopic = document.getElementById('lp-subtopic').value;
+    const duration = document.getElementById('lp-duration').value;
+    const focusNotes = document.getElementById('lp-notes').value;
+
+    if (!className || !subject || !topic) {
+      alert('Please select a Class, Subject, and Topic first.');
+      return;
+    }
+
+    const btn = document.getElementById('btn-generate-ai');
+    const status = document.getElementById('ai-status');
+    btn.disabled = true;
+    status.textContent = 'Generating Cambridge lesson plan draft…';
+
+    google.script.run
+      .withSuccessHandler(function(draft) {
+        btn.disabled = false;
+        status.textContent = 'Draft ready! Review and edit below.';
+        document.getElementById('lp-objectives').value = draft.learningObjectives || '';
+        document.getElementById('lp-vocab').value = draft.keyVocabulary || '';
+        document.getElementById('lp-resources').value = draft.resources || '';
+        document.getElementById('lp-starter').value = draft.starterActivity || '';
+        document.getElementById('lp-main').value = draft.mainTeaching || '';
+        document.getElementById('lp-practice').value = draft.independentPractice || '';
+        document.getElementById('lp-diff').value = draft.differentiation || '';
+        document.getElementById('lp-plenary').value = draft.plenaryAssessment || '';
+        document.getElementById('lp-homework').value = draft.homeworkFollowUp || '';
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        status.textContent = '';
+        alert(err.message || String(err));
+      })
+      .generateLessonPlanDraftWithGemini({
+        className: className,
+        subject: subject,
+        topic: topic,
+        subTopic: subTopic,
+        duration: duration,
+        focusNotes: focusNotes
+      });
+  }
+
+  function saveToDrive() {
+    const planData = {
+      term: PLANNER_OPTIONS.term,
+      className: document.getElementById('lp-class').value,
+      subject: document.getElementById('lp-subject').value,
+      topic: document.getElementById('lp-topic').value,
+      subTopic: document.getElementById('lp-subtopic').value,
+      lessonDate: document.getElementById('lp-date').value,
+      duration: document.getElementById('lp-duration').value,
+      learningObjectives: document.getElementById('lp-objectives').value,
+      keyVocabulary: document.getElementById('lp-vocab').value,
+      resources: document.getElementById('lp-resources').value,
+      starterActivity: document.getElementById('lp-starter').value,
+      mainTeaching: document.getElementById('lp-main').value,
+      independentPractice: document.getElementById('lp-practice').value,
+      differentiation: document.getElementById('lp-diff').value,
+      plenaryAssessment: document.getElementById('lp-plenary').value,
+      homeworkFollowUp: document.getElementById('lp-homework').value
+    };
+
+    if (!planData.className || !planData.subject || !planData.topic) {
+      alert('Please select Class, Subject, and Topic before saving.');
+      return;
+    }
+
+    const btn = document.getElementById('btn-save-drive');
+    const errBox = document.getElementById('save-error');
+    const linksBox = document.getElementById('drive-links-box');
+
+    btn.disabled = true;
+    btn.textContent = 'Saving to your Google Drive…';
+    errBox.className = 'result-box';
+    errBox.removeAttribute('style');
+    linksBox.classList.remove('show');
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.textContent = '💾 Save to My Google Drive (Google Doc + PDF)';
+        document.getElementById('drive-saved-msg').textContent =
+          'Saved to your Google Drive folder: "' + res.folderName + '"';
+        document.getElementById('link-open-doc').href = res.docUrl;
+        document.getElementById('link-open-pdf').href = res.pdfUrl;
+        linksBox.classList.add('show');
+        loadSavedHistory();
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = '💾 Save to My Google Drive (Google Doc + PDF)';
+        errBox.className = 'result-box error';
+        errBox.style.display = 'block';
+        errBox.textContent = err.message || String(err);
+      })
+      .saveLessonPlanToTeacherDrive(planData);
+  }
+
+  function clearPlanFields() {
+    [
+      'lp-subtopic', 'lp-notes', 'lp-objectives', 'lp-vocab', 'lp-resources',
+      'lp-starter', 'lp-main', 'lp-practice', 'lp-diff', 'lp-plenary', 'lp-homework'
+    ].forEach(function(id) {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('ai-status').textContent = '';
+    document.getElementById('drive-links-box').classList.remove('show');
+  }
+
+  function loadSavedHistory() {
+    const area = document.getElementById('history-area');
+    google.script.run
+      .withSuccessHandler(function(list) {
+        SAVED_PLANS_CACHE = list || [];
+        if (SAVED_PLANS_CACHE.length === 0) {
+          area.innerHTML = '<p style="font-size:0.85rem; color:#64748b;">No saved lesson plans yet. Generate and save your first plan above!</p>';
+          return;
+        }
+
+        let html = '<table class="history-table"><thead><tr>' +
+          '<th>Date</th><th>Class</th><th>Subject</th><th>Topic</th><th>Actions</th>' +
+          '</tr></thead><tbody>';
+
+        SAVED_PLANS_CACHE.forEach(function(item, idx) {
+          const topicLabel = item.subTopic ? (item.topic + ' — ' + item.subTopic) : item.topic;
+          html += '<tr>' +
+            '<td>' + escHtml(item.lessonDate) + '</td>' +
+            '<td>' + escHtml(item.className) + '</td>' +
+            '<td>' + escHtml(item.subject) + '</td>' +
+            '<td>' + escHtml(topicLabel) + '</td>' +
+            '<td style="white-space:nowrap;">' +
+              '<button type="button" class="btn-secondary" style="padding:4px 8px; font-size:0.78rem;" onclick="loadPlanIntoEditor(' + idx + ')">Load</button> ' +
+              (item.docUrl ? '<a href="' + escHtml(item.docUrl) + '" target="_blank" class="btn-secondary" style="padding:4px 8px; font-size:0.78rem;">Doc</a> ' : '') +
+              (item.pdfUrl ? '<a href="' + escHtml(item.pdfUrl) + '" target="_blank" class="btn-secondary" style="padding:4px 8px; font-size:0.78rem;">PDF</a>' : '') +
+            '</td>' +
+          '</tr>';
+        });
+
+        html += '</tbody></table>';
+        area.innerHTML = html;
+      })
+      .withFailureHandler(function() {
+        area.innerHTML = '<p style="font-size:0.85rem; color:#64748b;">Could not load lesson plan history.</p>';
+      })
+      .getMySavedLessonPlans();
+  }
+
+  function loadPlanIntoEditor(idx) {
+    const item = SAVED_PLANS_CACHE[idx];
+    if (!item || !item.planData) return;
+    const d = item.planData;
+
+    document.getElementById('lp-class').value = d.className || '';
+    onLpClassChange();
+    document.getElementById('lp-subject').value = d.subject || '';
+    onLpSubjectChange(d.topic || '');
+
+    document.getElementById('lp-subtopic').value = d.subTopic || '';
+    document.getElementById('lp-date').value = d.lessonDate || '';
+    document.getElementById('lp-duration').value = d.duration || '40 minutes';
+    document.getElementById('lp-objectives').value = d.learningObjectives || '';
+    document.getElementById('lp-vocab').value = d.keyVocabulary || '';
+    document.getElementById('lp-resources').value = d.resources || '';
+    document.getElementById('lp-starter').value = d.starterActivity || '';
+    document.getElementById('lp-main').value = d.mainTeaching || '';
+    document.getElementById('lp-practice').value = d.independentPractice || '';
+    document.getElementById('lp-diff').value = d.differentiation || '';
+    document.getElementById('lp-plenary').value = d.plenaryAssessment || '';
+    document.getElementById('lp-homework').value = d.homeworkFollowUp || '';
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+
+</body>
+</html>

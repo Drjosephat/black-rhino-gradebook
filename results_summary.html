@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    .field-row {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      background: #ffffff;
+      padding: 18px 20px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-group label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #64748b;
+    }
+
+    select {
+      min-width: 220px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.9rem;
+      outline: none;
+      background-color: #fff;
+    }
+
+    select:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    .subtitle {
+      color: #64748b;
+      font-size: 0.9rem;
+      margin-top: -6px;
+      margin-bottom: 20px;
+    }
+
+    .table-container {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow-x: auto;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      margin-top: 10px;
+    }
+
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    .results-table th {
+      background-color: #0f172a;
+      color: #ffffff;
+      font-weight: 600;
+      padding: 12px 14px;
+      text-align: center;
+      border-bottom: 2px solid #020617;
+    }
+
+    .results-table th.left-align,
+    .results-table td.left-align {
+      text-align: left;
+    }
+
+    .results-table td {
+      border-bottom: 1px solid #f1f5f9;
+      padding: 10px 14px;
+      text-align: center;
+      color: #334155;
+      vertical-align: top;
+    }
+
+    .results-table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    .student-adm {
+      font-weight: 600;
+      color: #475569;
+      font-family: monospace;
+      font-size: 0.82rem;
+    }
+
+    .student-name {
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .grade-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-left: 6px;
+      cursor: help;
+    }
+
+    .grade-badge.a-star, .grade-badge.a { background: #dcfce7; color: #15803d; }
+    .grade-badge.b { background: #dbeafe; color: #1d4ed8; }
+    .grade-badge.c { background: #fef9c3; color: #a16207; }
+    .grade-badge.d, .grade-badge.e { background: #ffedd5; color: #c2410c; }
+    .grade-badge.f, .grade-badge.g { background: #f1f5f9; color: #475569; }
+    .grade-badge.u { background: #fee2e2; color: #b91c1c; }
+    .grade-badge.empty { background: #f1f5f9; color: #94a3b8; font-weight: 400; }
+
+    .score-val { font-weight: 600; }
+
+    .loading-text {
+      color: #64748b;
+      font-size: 0.9rem;
+      padding: 20px;
+    }
+
+    .pe-comment-select {
+      font-size: 0.8rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: #334155;
+      min-width: 140px;
+    }
+
+    .comment-col {
+      min-width: 300px;
+      white-space: normal;
+      text-align: left !important;
+    }
+
+    .comment-textarea {
+      width: 100%;
+      min-height: 65px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      outline: none;
+      resize: vertical;
+      font-family: inherit;
+      box-sizing: border-box;
+    }
+
+    .comment-textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    .comment-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .btn-ai {
+      background-color: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-ai:hover {
+      background-color: #e2e8f0;
+      border-color: #94a3b8;
+    }
+
+    .btn-ai:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .status-lbl {
+      font-size: 0.73rem;
+      color: #64748b;
+      font-style: italic;
+      display: block;
+      margin-top: 4px;
+    }
+
+    .readonly-comment {
+      background: #f8fafc;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #f1f5f9;
+      font-size: 0.82rem;
+      color: #334155;
+      white-space: normal;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+    <h1>Results Summary (Year 10+)</h1>
+    <p class="subtitle">View overall subject averages and grade performance across all assessment points.</p>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label>Class</label>
+        <select id="class-select" onchange="loadResultsSummary()">
+          <option value="">— Select Class —</option>
+          <? for (var i = 0; i < classes.length; i++) { ?>
+            <option value="<?= classes[i] ?>"><?= classes[i] ?></option>
+          <? } ?>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label>Term Filter</label>
+        <select id="term-select" onchange="loadResultsSummary()">
+          <option value="ALL">Full Year (All Terms)</option>
+          <option value="Term 1">Term 1</option>
+          <option value="Term 2">Term 2</option>
+          <option value="Term 3">Term 3</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="summary-area"></div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+<script>
+  var defaultGradesMap = [
+    { grade: 'A*', descriptor: 'Outstanding' },
+    { grade: 'A',  descriptor: 'Excellent' },
+    { grade: 'B',  descriptor: 'Very Good' },
+    { grade: 'C',  descriptor: 'Good / Standard Pass' },
+    { grade: 'D',  descriptor: 'Satisfactory' },
+    { grade: 'E',  descriptor: 'Acceptable' },
+    { grade: 'F',  descriptor: 'Minimum Pass' },
+    { grade: 'G',  descriptor: 'Lowest Pass' },
+    { grade: 'U',  descriptor: 'Ungraded' }
+  ];
+
+  var swimmingOptions = ['Not Swimming', 'Beginner', 'Intermediate', 'Advanced'];
+
+  // Global cache for current student data to prevent HTML quoting issues
+  var currentStudentsDataMap = {};
+
+  function loadResultsSummary() {
+    var className = document.getElementById('class-select').value;
+    var term = document.getElementById('term-select').value;
+    var summaryArea = document.getElementById('summary-area');
+
+    if (!className) {
+      summaryArea.innerHTML = '';
+      return;
+    }
+
+    summaryArea.innerHTML = '<p class="loading-text">Loading results summary...</p>';
+
+    google.script.run
+      .withSuccessHandler(function(data) {
+        renderResultsTable(data);
+      })
+      .withFailureHandler(function(err) {
+        summaryArea.innerHTML = '<div class="result-box error" style="display:block;">' +
+          (err.message || String(err)) + '</div>';
+      })
+      .getUpperResultsSummaryDataV2(className, term);
+  }
+
+  function getGradeBadgeClass(grade) {
+    if (!grade) return 'empty';
+    var g = grade.toUpperCase();
+    if (g === 'A*') return 'a-star';
+    if (g === 'A') return 'a';
+    if (g === 'B') return 'b';
+    if (g === 'C') return 'c';
+    if (g === 'D') return 'd';
+    if (g === 'E') return 'e';
+    if (g === 'F') return 'f';
+    if (g === 'G') return 'g';
+    if (g === 'U') return 'u';
+    return 'empty';
+  }
+
+  function renderResultsTable(data) {
+    var summaryArea = document.getElementById('summary-area');
+    currentStudentsDataMap = {}; // Reset cache
+
+    if (!data || !data.students || data.students.length === 0) {
+      summaryArea.innerHTML = '<div class="empty-state">No student scores found for ' + (data ? data.className : '') + '.</div>';
+      return;
+    }
+
+    var subjects = data.subjects || [];
+    var canEdit = Boolean(data.canEditComments);
+
+    var html = '<div class="table-container">';
+    html += '<table class="results-table"><thead><tr>';
+    html += '<th class="left-align">Adm No</th>';
+    html += '<th class="left-align">Student Name</th>';
+
+    subjects.forEach(function(subj) {
+      html += '<th>' + escapeHtml(subj) + '</th>';
+    });
+
+    html += '<th>Comment on P.E / Sports</th>';
+    html += '<th>Swimming Level</th>';
+    html += '<th>Overall</th>';
+    html += '<th class="comment-col">General Comment</th>';
+    html += '</tr></thead><tbody>';
+
+    data.students.forEach(function(st) {
+      // Store in memory map
+      currentStudentsDataMap[st.admissionNo] = st;
+
+      html += '<tr>';
+      html += '<td class="left-align student-adm">' + escapeHtml(st.admissionNo) + '</td>';
+      html += '<td class="left-align student-name">' + escapeHtml(st.name) + '</td>';
+
+      subjects.forEach(function(subj) {
+        var scoreData = st.scores[subj];
+        if (scoreData && scoreData.score !== undefined && scoreData.score !== null && scoreData.score !== '') {
+          var scoreFormatted = Number(scoreData.score).toFixed(1);
+          var grade = scoreData.grade || '—';
+          var descriptor = scoreData.descriptor || '';
+          var badgeClass = getGradeBadgeClass(grade);
+
+          html += '<td><span class="score-val">' + scoreFormatted + '</span>' +
+            (grade !== '—' ? '<span class="grade-badge ' + badgeClass + '" title="' + escapeHtml(descriptor) + '">' + escapeHtml(grade) + '</span>' : '') + '</td>';
+        } else {
+          html += '<td><span style="color:#94a3b8;">—</span></td>';
+        }
+      });
+
+      // P.E / Sports Dropdown (ALWAYS ENABLED FOR ALL ACTIVE TEACHERS)
+      html += '<td>';
+      var peVal = st.peComment || '';
+      
+      html += '<select id="pe_' + st.admissionNo + '" class="pe-comment-select" onchange="autoSavePEComment(\'' + st.admissionNo + '\')">';
+      html += '<option value="">— Select Grade —</option>';
+      defaultGradesMap.forEach(function(item) {
+        var isSelected = (item.grade === peVal) ? ' selected' : '';
+        html += '<option value="' + item.grade + '"' + isSelected + '>' + item.grade + (item.descriptor ? ' — ' + item.descriptor : '') + '</option>';
+      });
+      html += '</select>';
+      html += '<div id="pe_status_' + st.admissionNo + '" class="status-lbl"></div>';
+      html += '</td>';
+
+      // Swimming Level Dropdown
+      html += '<td>';
+      var swimVal = st.swimmingLevel || '';
+
+      html += '<select id="swim_' + st.admissionNo + '" class="pe-comment-select" onchange="autoSaveSwimmingLevel(\'' + st.admissionNo + '\')">';
+      html += '<option value="">— Select Level —</option>';
+      swimmingOptions.forEach(function(lvl) {
+        var isSelected = (lvl === swimVal) ? ' selected' : '';
+        html += '<option value="' + escapeHtml(lvl) + '"' + isSelected + '>' + escapeHtml(lvl) + '</option>';
+      });
+      html += '</select>';
+      html += '<div id="swim_status_' + st.admissionNo + '" class="status-lbl"></div>';
+      html += '</td>';
+
+      // Overall Average
+      html += '<td>';
+      if (st.overall !== undefined && st.overall !== null && st.overall !== '') {
+        var overallFormatted = Number(st.overall).toFixed(1);
+        var overallGrade = st.overallGrade || '—';
+        var overallDescriptor = st.overallDescriptor || '';
+        var overallBadgeClass = getGradeBadgeClass(overallGrade);
+
+        html += '<span class="score-val">' + overallFormatted + '</span>' +
+          (overallGrade !== '—' ? '<span class="grade-badge ' + overallBadgeClass + '" title="' + escapeHtml(overallDescriptor) + '">' + escapeHtml(overallGrade) + '</span>' : '');
+      } else {
+        html += '<span style="color:#94a3b8;">—</span>';
+      }
+      html += '</td>';
+
+      // General Comment (Editable textarea + AI button for Admin & Homeroom Teacher)
+      html += '<td class="comment-col">';
+      var commentVal = st.comment || '';
+
+      if (canEdit) {
+        html += '<textarea id="cm_' + st.admissionNo + '" class="comment-textarea" placeholder="Enter comment or auto-generate..." ' +
+          'onchange="autoSaveComment(\'' + st.admissionNo + '\')">' + escapeHtml(commentVal) + '</textarea>';
+        
+        html += '<div class="comment-actions">';
+        html += '<button type="button" class="btn-ai" id="btn_ai_' + st.admissionNo + '" ' +
+          'onclick="triggerAIGeneration(\'' + st.admissionNo + '\')">' +
+          '✨ Auto-generate</button>';
+        html += '<span class="status-lbl" id="status_' + st.admissionNo + '"></span>';
+        html += '</div>';
+      } else {
+        html += '<div class="readonly-comment">' +
+          (commentVal ? escapeHtml(commentVal) : '<span style="color:#94a3b8; font-style:italic;">No comment provided</span>') +
+          '</div>';
+      }
+      html += '</td>';
+
+      html += '</tr>';
+    });
+
+    html += '</tbody></table></div>';
+    summaryArea.innerHTML = html;
+  }
+
+  function autoSavePEComment(admNo) {
+    var className = document.getElementById('class-select').value;
+    var term = document.getElementById('term-select').value;
+    var selectEl = document.getElementById('pe_' + admNo);
+    var statusLbl = document.getElementById('pe_status_' + admNo);
+
+    if (!selectEl) return;
+    var commentText = selectEl.value;
+
+    if (statusLbl) statusLbl.innerText = 'Saving...';
+
+    google.script.run
+      .withSuccessHandler(function() {
+        if (statusLbl) {
+          statusLbl.innerText = 'Saved';
+          setTimeout(function() { statusLbl.innerText = ''; }, 2500);
+        }
+      })
+      .withFailureHandler(function(err) {
+        if (statusLbl) statusLbl.innerText = 'Save failed';
+        alert('Failed to save P.E. grade: ' + (err.message || err));
+      })
+      .savePEComment(admNo, className, term, commentText);
+  }
+
+  function autoSaveSwimmingLevel(admNo) {
+    var className = document.getElementById('class-select').value;
+    var term = document.getElementById('term-select').value;
+    var selectEl = document.getElementById('swim_' + admNo);
+    var statusLbl = document.getElementById('swim_status_' + admNo);
+
+    if (!selectEl) return;
+    var swimLevel = selectEl.value;
+
+    if (statusLbl) statusLbl.innerText = 'Saving...';
+
+    google.script.run
+      .withSuccessHandler(function() {
+        if (statusLbl) {
+          statusLbl.innerText = 'Saved';
+          setTimeout(function() { statusLbl.innerText = ''; }, 2500);
+        }
+      })
+      .withFailureHandler(function(err) {
+        if (statusLbl) statusLbl.innerText = 'Save failed';
+        alert('Failed to save Swimming Level: ' + (err.message || err));
+      })
+      .saveSwimmingLevel(admNo, className, term, swimLevel);
+  }
+
+  function autoSaveComment(admNo) {
+    var className = document.getElementById('class-select').value;
+    var term = document.getElementById('term-select').value;
+    var textarea = document.getElementById('cm_' + admNo);
+    var statusLbl = document.getElementById('status_' + admNo);
+
+    if (!textarea) return;
+    var commentText = textarea.value;
+    if (currentStudentsDataMap[admNo]) {
+      currentStudentsDataMap[admNo].comment = commentText;
+    }
+
+    if (statusLbl) statusLbl.innerText = 'Saving...';
+
+    google.script.run
+      .withSuccessHandler(function() {
+        if (statusLbl) {
+          statusLbl.innerText = 'Saved';
+          setTimeout(function() { statusLbl.innerText = ''; }, 2500);
+        }
+      })
+      .withFailureHandler(function(err) {
+        if (statusLbl) statusLbl.innerText = 'Save failed';
+        alert('Failed to save comment: ' + (err.message || err));
+      })
+      .saveGeneralComment(admNo, className, term, commentText);
+  }
+
+  function triggerAIGeneration(admNo) {
+    var stData = currentStudentsDataMap[admNo];
+    if (!stData) return;
+
+    var textarea = document.getElementById('cm_' + admNo);
+    var statusLbl = document.getElementById('status_' + admNo);
+    var aiBtn = document.getElementById('btn_ai_' + admNo);
+
+    var previousComment = textarea ? textarea.value : '';
+
+    if (textarea) {
+      textarea.disabled = true;
+      textarea.value = 'Generating comment via Gemini AI...';
+    }
+    if (aiBtn) aiBtn.disabled = true;
+    if (statusLbl) statusLbl.innerText = 'Generating...';
+
+    google.script.run
+      .withSuccessHandler(function(generatedComment) {
+        if (textarea) {
+          textarea.value = generatedComment;
+          textarea.disabled = false;
+        }
+        if (aiBtn) aiBtn.disabled = false;
+        if (statusLbl) statusLbl.innerText = 'Generated!';
+
+        // Trigger save after generating
+        autoSaveComment(admNo);
+      })
+      .withFailureHandler(function(err) {
+        if (textarea) {
+          textarea.disabled = false;
+          textarea.value = (previousComment !== 'Generating comment via Gemini AI...') ? previousComment : '';
+        }
+        if (aiBtn) aiBtn.disabled = false;
+        if (statusLbl) statusLbl.innerText = 'Error';
+        alert('Gemini AI Error: ' + (err.message || err));
+      })
+      .generateStudentCommentWithGemini(stData.name, stData.overall, stData.overallGrade, stData.scores || {});
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>
+
+</body>
+</html>

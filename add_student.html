@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin: 20px 0 20px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .tab-btn {
+      padding: 9px 16px;
+      border: none;
+      background: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+    .tab-btn.active {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+      font-weight: 500;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    textarea { min-height: 120px; font-family: 'Inter', sans-serif; font-size: 0.85rem; resize: vertical; }
+    .hint {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+    .subject-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.02);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+    }
+    .conditional-box {
+      display: none;
+    }
+    .conditional-box.open {
+      display: block;
+    }
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 20px 0 10px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .photo-preview {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--rule);
+      display: none;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+    <h1>Add student</h1>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('single', this)">Add one student</button>
+      <button class="tab-btn" onclick="showTab('bulk', this)">Bulk add (paste a list)</button>
+    </div>
+
+    <!-- SINGLE STUDENT -->
+    <div id="tab-single" class="tab-panel active">
+      <div class="field-row">
+        <div>
+          <label>Class</label>
+          <select id="s-class" onchange="onSingleClassChange()">
+            <? permittedClasses.forEach(function(c) { ?>
+              <option value="<?= c ?>"><?= c ?></option>
+            <? }); ?>
+          </select>
+        </div>
+        <div>
+          <label>Date joined</label>
+          <input type="date" id="s-date-joined">
+        </div>
+      </div>
+
+      <div id="s-subjects-area"></div>
+
+      <!-- PHOTO UPLOAD FIELD -->
+      <div class="field-row">
+        <div>
+          <label>Student Photo (Optional)</label>
+          <input type="file" id="s-photo" accept="image/*" onchange="previewPhoto(this, 's-photo-preview')">
+        </div>
+        <div style="display:flex;align-items:center;">
+          <img id="s-photo-preview" class="photo-preview" src="">
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div>
+          <label>First name</label>
+          <input type="text" id="s-first">
+        </div>
+        <div>
+          <label>Last name</label>
+          <input type="text" id="s-last">
+        </div>
+      </div>
+      <div class="field-row">
+        <div>
+          <label>Date of birth</label>
+          <input type="date" id="s-dob">
+        </div>
+        <div>
+          <label>Gender</label>
+          <select id="s-gender">
+            <option value="">—</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div>
+          <label>Nationality</label>
+          <input type="text" id="s-nationality">
+        </div>
+        <div>
+          <label>Student type (Day / Boarder)</label>
+          <select id="s-student-type">
+            <option value="">— Select status —</option>
+            <option value="Day">Day</option>
+            <option value="Boarder">Boarder</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- LOCATION & BIRTH CERTIFICATE -->
+      <div class="field-row">
+        <div>
+          <label>Location / Residence</label>
+          <input type="text" id="s-location" placeholder="e.g. Karatu, Arusha">
+        </div>
+        <div>
+          <label>Birth Certificate Copy</label>
+          <select id="s-birth-cert">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- CONSENTS (PHOTO & TRANSPORT) -->
+      <div class="field-row">
+        <div>
+          <label>Photo Consent Signed</label>
+          <select id="s-photo-consent">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+        <div>
+          <label>Transport Consent Signed</label>
+          <select id="s-transport-consent">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- STUDENT SCHOOL EMAIL -->
+      <div class="field-row">
+        <div>
+          <label>Student School Email</label>
+          <input type="email" id="s-student-email" placeholder="student@school.org">
+        </div>
+        <div></div>
+      </div>
+
+      <!-- ALLERGY AND CONDITIONAL ALLERGY DETAILS -->
+      <div class="field-row">
+        <div>
+          <label>Has Allergy / Medical Condition?</label>
+          <select id="s-has-allergy" onchange="toggleAllergyDetails()">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+        <div id="s-allergy-box" class="conditional-box">
+          <label>List Allergy / Medical Condition</label>
+          <input type="text" id="s-allergy-details" placeholder="e.g., Peanuts, Asthma, Dust">
+        </div>
+      </div>
+
+      <!-- SCHOOL TRANSPORT & CONDITIONAL TIMING -->
+      <div class="field-row">
+        <div>
+          <label>Uses School Transport?</label>
+          <select id="s-transport" onchange="toggleTransportTiming()">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+        <div id="s-transport-box" class="conditional-box">
+          <label>Transport Option</label>
+          <select id="s-transport-timing">
+            <option value="Both">Both (Morning & Afternoon)</option>
+            <option value="Morning">Morning only</option>
+            <option value="Afternoon">Afternoon only</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- PARENT 1 CONTACT DETAILS -->
+      <div class="section-title">Parent / Primary Guardian 1 Details</div>
+      <div class="field-row">
+        <div>
+          <label>Parent 1 Full Name</label>
+          <input type="text" id="s-parent-name-1" placeholder="e.g. John Doe">
+        </div>
+        <div>
+          <label>Parent 1 Email</label>
+          <input type="email" id="s-parent-email">
+        </div>
+      </div>
+      <div class="field-row">
+        <div>
+          <label>Parent 1 Phone Number</label>
+          <input type="tel" id="s-parent-phone" placeholder="+255 ...">
+        </div>
+        <div></div>
+      </div>
+
+      <!-- PARENT 2 CONTACT DETAILS -->
+      <div class="section-title">Parent / Secondary Guardian 2 Details (Optional)</div>
+      <div class="field-row">
+        <div>
+          <label>Parent 2 Full Name</label>
+          <input type="text" id="s-parent-name-2" placeholder="e.g. Jane Doe">
+        </div>
+        <div>
+          <label>Parent 2 Email</label>
+          <input type="email" id="s-parent-email-2">
+        </div>
+      </div>
+      <div class="field-row">
+        <div>
+          <label>Parent 2 Phone Number</label>
+          <input type="tel" id="s-parent-phone-2" placeholder="+255 ...">
+        </div>
+        <div></div>
+      </div>
+
+      <!-- EMERGENCY CONTACT DETAILS -->
+      <div class="section-title">Emergency Contact</div>
+      <div class="field-row">
+        <div>
+          <label>Emergency Contact Name</label>
+          <input type="text" id="s-emergency-name" placeholder="Contact person name">
+        </div>
+        <div>
+          <label>Emergency Contact Phone</label>
+          <input type="tel" id="s-emergency-phone" placeholder="+255 ...">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="submitSingle()" id="s-submit-btn" style="margin-top: 15px;">Add student</button>
+      <div id="s-result" class="result-box"></div>
+    </div>
+
+    <!-- BULK ADD -->
+    <div id="tab-bulk" class="tab-panel">
+      <div class="field-row">
+        <div>
+          <label>Class</label>
+          <select id="b-class" onchange="onBulkClassChange()">
+            <? permittedClasses.forEach(function(c) { ?>
+              <option value="<?= c ?>"><?= c ?></option>
+            <? }); ?>
+          </select>
+        </div>
+        <div></div>
+      </div>
+
+      <div id="b-subjects-notice"></div>
+
+      <label>Paste one student per line</label>
+      <p class="hint">Format: FirstName, LastName, DOB, DateJoined, Gender, Nationality, StudentType, Location, PhotoUrl, BirthCert(Yes/No), PhotoConsent(Yes/No), TransportConsent(Yes/No), HasAllergy(Yes/No), AllergyDetails, SchoolTransport(Yes/No), TransportTiming, StudentEmail, ParentName1, ParentEmail1, ParentPhone1, ParentName2, ParentEmail2, ParentPhone2, EmergencyName, EmergencyPhone<br>Example:<br>
+      Amina, Hassan, 2015-04-12, 2024-01-10, Female, Tanzanian, Boarder, Karatu,, Yes, Yes, Yes, Yes, Peanuts, Yes, Both, amina@school.org, Hassan Ali, amina.parent@example.com, +255700000001, Fatuma Ali, amina.mom@example.com, +255700000002, Uncle Rashid, +255700000009<br>
+      John, Mwakasege, 2016-08-05,, Male, Tanzanian, Day, Arusha,, Yes, No, No, No,, No,,, john@school.org, Peter Mwakasege, john.parent@example.com, +255711111111,,,, Mary Mwakasege, +255711111119</p>
+      <textarea id="b-text" placeholder="Amina, Hassan, 2015-04-12, 2024-01-10, Female, Tanzanian, Boarder, Karatu,, Yes, Yes, Yes, Yes, Peanuts, Yes, Both, amina@school.org, Hassan Ali, amina.parent@example.com, +255700000001, Fatuma Ali, amina.mom@example.com, +255700000002, Uncle Rashid, +255700000009"></textarea>
+
+      <br><br>
+      <button class="btn btn-primary" onclick="submitBulk()" id="b-submit-btn">Add all students</button>
+      <div id="b-result" class="result-box"></div>
+    </div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+  <script>
+    let singlePhotoBase64 = '';
+
+    const ALL_SENIOR_SUBJECTS = [
+      'English', 'Coordinated Science', 'Core Mathematics', 'Extended Mathematics',
+      'Business', 'Computer Science', 'French', 'History', 'Global Perspectives', 'Economics',
+      'Physical Education (P.E)'
+    ];
+
+    const ENROLLMENT_REQUIRED_CLASSES = ['Year 10', 'Year 11', 'AS Level', 'A Level', 'Year 12', 'Year 13'];
+
+    document.addEventListener('DOMContentLoaded', function() {
+      onSingleClassChange();
+      onBulkClassChange();
+      toggleAllergyDetails();
+      toggleTransportTiming();
+    });
+
+    function showTab(name, btnEl) {
+      document.querySelectorAll('.tab-panel').forEach(function(el) { el.classList.remove('active'); });
+      document.querySelectorAll('.tab-btn').forEach(function(el) { el.classList.remove('active'); });
+      document.getElementById('tab-' + name).classList.add('active');
+      btnEl.classList.add('active');
+    }
+
+    function previewPhoto(input, previewId) {
+      const file = input.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          singlePhotoBase64 = e.target.result;
+          const img = document.getElementById(previewId);
+          img.src = singlePhotoBase64;
+          img.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+      } else {
+        singlePhotoBase64 = '';
+        document.getElementById(previewId).style.display = 'none';
+      }
+    }
+
+    function toggleAllergyDetails() {
+      const hasAllergy = document.getElementById('s-has-allergy').value;
+      const box = document.getElementById('s-allergy-box');
+      if (hasAllergy === 'Yes') {
+        box.classList.add('open');
+      } else {
+        box.classList.remove('open');
+        document.getElementById('s-allergy-details').value = '';
+      }
+    }
+
+    function toggleTransportTiming() {
+      const usesTransport = document.getElementById('s-transport').value;
+      const box = document.getElementById('s-transport-box');
+      if (usesTransport === 'Yes') {
+        box.classList.add('open');
+      } else {
+        box.classList.remove('open');
+      }
+    }
+
+    function renderSubjectCheckboxes(className, subjects) {
+      const area = document.getElementById('s-subjects-area');
+      const subjectList = (subjects && subjects.length > 0) ? subjects : ALL_SENIOR_SUBJECTS;
+      
+      let html = '<label><strong>Select enrolled subjects for ' + className + ':</strong></label>';
+      html += '<div class="subject-grid">';
+      subjectList.forEach(function(s) {
+        html += '<label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;color:var(--ink);font-size:0.88rem;cursor:pointer;">' +
+          '<input type="checkbox" class="s-subject-checkbox" value="' + s + '"> ' + s +
+          '</label>';
+      });
+      html += '</div>';
+      area.innerHTML = html;
+    }
+
+    function onSingleClassChange() {
+      const className = document.getElementById('s-class').value;
+      const area = document.getElementById('s-subjects-area');
+
+      if (ENROLLMENT_REQUIRED_CLASSES.indexOf(className) === -1) {
+        area.innerHTML = '';
+        return;
+      }
+
+      area.innerHTML = '<p class="hint">Loading available subjects for ' + className + '…</p>';
+
+      google.script.run
+        .withSuccessHandler(function(subjects) { renderSubjectCheckboxes(className, subjects); })
+        .withFailureHandler(function() { renderSubjectCheckboxes(className, ALL_SENIOR_SUBJECTS); })
+        .getSubjectsForClass(className);
+    }
+
+    function onBulkClassChange() {
+      const className = document.getElementById('b-class').value;
+      const notice = document.getElementById('b-subjects-notice');
+      
+      if (ENROLLMENT_REQUIRED_CLASSES.indexOf(className) !== -1) {
+        notice.innerHTML = '<p class="hint" style="color:#d97706;background:#fef3c7;padding:8px 12px;border-radius:4px;margin-bottom:14px;">' +
+          '<strong>Note:</strong> ' + className + ' requires subject choices. You can add the student list in bulk here first, then assign their individual subject electives from the Students list.' +
+          '</p>';
+      } else {
+        notice.innerHTML = '';
+      }
+    }
+
+    function submitSingle() {
+      const btn = document.getElementById('s-submit-btn');
+      const resultBox = document.getElementById('s-result');
+      const firstName = document.getElementById('s-first').value.trim();
+      const lastName = document.getElementById('s-last').value.trim();
+
+      if (!firstName || !lastName) {
+        resultBox.className = 'result-box error';
+        resultBox.textContent = 'First name and last name are required.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Adding…';
+      resultBox.className = 'result-box';
+      resultBox.removeAttribute('style');
+
+      const studentData = {
+        className: document.getElementById('s-class').value,
+        dateJoined: document.getElementById('s-date-joined').value,
+        firstName: firstName,
+        lastName: lastName,
+        dob: document.getElementById('s-dob').value,
+        gender: document.getElementById('s-gender').value,
+        nationality: document.getElementById('s-nationality').value,
+        studentType: document.getElementById('s-student-type').value,
+        location: document.getElementById('s-location').value,
+        photoBase64: singlePhotoBase64,
+        birthCertificate: document.getElementById('s-birth-cert').value,
+        photoConsent: document.getElementById('s-photo-consent').value,
+        transportConsent: document.getElementById('s-transport-consent').value,
+        hasAllergy: document.getElementById('s-has-allergy').value,
+        allergyDetails: document.getElementById('s-allergy-details').value,
+        schoolTransport: document.getElementById('s-transport').value,
+        transportTiming: document.getElementById('s-transport-timing').value,
+        studentEmail: document.getElementById('s-student-email').value,
+        parentName1: document.getElementById('s-parent-name-1').value,
+        parentEmail: document.getElementById('s-parent-email').value,
+        parentPhone: document.getElementById('s-parent-phone').value,
+        parentName2: document.getElementById('s-parent-name-2').value,
+        parentEmail2: document.getElementById('s-parent-email-2').value,
+        parentPhone2: document.getElementById('s-parent-phone-2').value,
+        emergencyName: document.getElementById('s-emergency-name').value,
+        emergencyPhone: document.getElementById('s-emergency-phone').value,
+        enrolledSubjects: Array.from(document.querySelectorAll('.s-subject-checkbox:checked')).map(function(cb) { return cb.value; })
+      };
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = 'Add student';
+          resultBox.className = 'result-box success';
+          resultBox.textContent = 'Added — admission number ' + res.admissionNo + '.';
+
+          // Reset fields
+          document.getElementById('s-first').value = '';
+          document.getElementById('s-last').value = '';
+          document.getElementById('s-dob').value = '';
+          document.getElementById('s-date-joined').value = '';
+          document.getElementById('s-nationality').value = '';
+          document.getElementById('s-student-type').value = '';
+          document.getElementById('s-location').value = '';
+          document.getElementById('s-photo').value = '';
+          document.getElementById('s-photo-preview').style.display = 'none';
+          singlePhotoBase64 = '';
+          document.getElementById('s-birth-cert').value = 'No';
+          document.getElementById('s-photo-consent').value = 'No';
+          document.getElementById('s-transport-consent').value = 'No';
+          document.getElementById('s-has-allergy').value = 'No';
+          document.getElementById('s-allergy-details').value = '';
+          document.getElementById('s-transport').value = 'No';
+          document.getElementById('s-student-email').value = '';
+          document.getElementById('s-parent-name-1').value = '';
+          document.getElementById('s-parent-email').value = '';
+          document.getElementById('s-parent-phone').value = '';
+          document.getElementById('s-parent-name-2').value = '';
+          document.getElementById('s-parent-email-2').value = '';
+          document.getElementById('s-parent-phone-2').value = '';
+          document.getElementById('s-emergency-name').value = '';
+          document.getElementById('s-emergency-phone').value = '';
+
+          toggleAllergyDetails();
+          toggleTransportTiming();
+          onSingleClassChange();
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = 'Add student';
+          resultBox.className = 'result-box error';
+          resultBox.textContent = err.message || String(err);
+        })
+        .addSingleStudent(studentData);
+    }
+
+    function submitBulk() {
+      const btn = document.getElementById('b-submit-btn');
+      const resultBox = document.getElementById('b-result');
+      const text = document.getElementById('b-text').value;
+      const className = document.getElementById('b-class').value;
+
+      if (!text.trim()) {
+        resultBox.className = 'result-box error';
+        resultBox.textContent = 'Paste at least one student line first.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Adding…';
+      resultBox.className = 'result-box';
+      resultBox.removeAttribute('style');
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = 'Add all students';
+          resultBox.className = 'result-box success';
+          resultBox.textContent = res.count + ' students added to ' + className + '.';
+          document.getElementById('b-text').value = '';
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = 'Add all students';
+          resultBox.className = 'result-box error';
+          resultBox.textContent = err.message || String(err);
+        })
+        .addBulkStudents(className, text);
+    }
+  </script>
+
+</body>
+</html>

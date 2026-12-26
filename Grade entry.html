@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    .field-row { display: flex; gap: 14px; margin-bottom: 18px; align-items: flex-end; flex-wrap: wrap; }
+    select { min-width: 200px; }
+    input[type=number] { width: 70px; text-align: center; }
+    .grade-pill {
+      display: inline-block;
+      min-width: 30px;
+      text-align: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      background: var(--blue-bg);
+      color: var(--blue-text);
+    }
+    .grade-pill.empty { background: var(--gray-bg); color: var(--ink-muted); font-weight: 400; }
+    .term-note { color: var(--ink-muted); font-size: 0.85rem; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+    <h1>Grade entry</h1>
+
+    <div class="field-row">
+      <div>
+        <label>Class</label>
+        <select id="class-select" onchange="onClassChange()">
+          <option value="">— Select class —</option>
+          <? classes.forEach(function(c) { ?>
+            <option value="<?= c ?>"><?= c ?></option>
+          <? }); ?>
+        </select>
+      </div>
+      <div>
+        <label>Subject</label>
+        <select id="subject-select" onchange="onSubjectChange()" disabled>
+          <option value="">— Select class first —</option>
+        </select>
+      </div>
+      <div>
+        <label>Assessment point</label>
+        <select id="assessment-select" onchange="loadRoster()" disabled>
+          <option value="">— Select subject first —</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="roster-area"></div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+  <script>
+    function onClassChange() {
+      const className = document.getElementById('class-select').value;
+      const subjectSelect = document.getElementById('subject-select');
+      const assessmentSelect = document.getElementById('assessment-select');
+      const rosterArea = document.getElementById('roster-area');
+
+      rosterArea.innerHTML = '';
+      assessmentSelect.innerHTML = '<option value="">— Select subject first —</option>';
+      assessmentSelect.disabled = true;
+      subjectSelect.innerHTML = '<option value="">Loading…</option>';
+      subjectSelect.disabled = true;
+
+      if (!className) {
+        subjectSelect.innerHTML = '<option value="">— Select class first —</option>';
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function(subjects) {
+          if (subjects.length === 0) {
+            subjectSelect.innerHTML = '<option value="">No subjects assigned for this class</option>';
+            return;
+          }
+          let html = '<option value="">— Select subject —</option>';
+          subjects.forEach(function(s) {
+            html += '<option value="' + s + '">' + s + '</option>';
+          });
+          subjectSelect.innerHTML = html;
+          subjectSelect.disabled = false;
+        })
+        .withFailureHandler(function(err) {
+          subjectSelect.innerHTML = '<option value="">Error loading subjects</option>';
+          rosterArea.innerHTML = '<div class="result-box error" style="display:block;">' +
+            (err.message || String(err)) + '</div>';
+        })
+        .getGradeEntrySubjectsForClass(className);
+    }
+
+    function onSubjectChange() {
+      const subject = document.getElementById('subject-select').value;
+      const assessmentSelect = document.getElementById('assessment-select');
+      const rosterArea = document.getElementById('roster-area');
+
+      rosterArea.innerHTML = '';
+
+      if (!subject) {
+        assessmentSelect.innerHTML = '<option value="">— Select subject first —</option>';
+        assessmentSelect.disabled = true;
+        return;
+      }
+
+      assessmentSelect.innerHTML =
+        '<option value="">— Select assessment point —</option>' +
+        '<option value="Midterm">Midterm</option>' +
+        '<option value="End Term">End Term</option>';
+      assessmentSelect.disabled = false;
+    }
+
+    function loadRoster() {
+      const className = document.getElementById('class-select').value;
+      const subject = document.getElementById('subject-select').value;
+      const assessmentPoint = document.getElementById('assessment-select').value;
+      const rosterArea = document.getElementById('roster-area');
+
+      if (!className || !subject || !assessmentPoint) {
+        rosterArea.innerHTML = '';
+        return;
+      }
+
+      rosterArea.innerHTML = '<p class="term-note">Loading…</p>';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          renderRoster(className, subject, assessmentPoint, res.term, res.students);
+        })
+        .withFailureHandler(function(err) {
+          rosterArea.innerHTML = '<div class="result-box error" style="display:block;">' +
+            (err.message || String(err)) + '</div>';
+        })
+        .getRosterForGradeEntry(className, subject, assessmentPoint);
+    }
+
+    const GRADE_BOUNDARIES = [
+      { grade: 'A*', min: 90, max: 100 },
+      { grade: 'A', min: 80, max: 89 },
+      { grade: 'B', min: 70, max: 79 },
+      { grade: 'C', min: 60, max: 69 },
+      { grade: 'D', min: 50, max: 59 },
+      { grade: 'E', min: 40, max: 49 },
+      { grade: 'U', min: 0, max: 39 }
+    ];
+
+    function gradeForScore(score) {
+      if (score === '' || isNaN(score)) return '';
+      const num = Number(score);
+      if (num < 0 || num > 100) return '';
+      for (let i = 0; i < GRADE_BOUNDARIES.length; i++) {
+        if (num >= GRADE_BOUNDARIES[i].min && num <= GRADE_BOUNDARIES[i].max) {
+          return GRADE_BOUNDARIES[i].grade;
+        }
+      }
+      return '';
+    }
+
+    function updateGradePill(inputEl) {
+      const pill = document.getElementById('grade-' + inputEl.getAttribute('data-adm'));
+      const grade = gradeForScore(inputEl.value.trim());
+      if (grade) {
+        pill.textContent = grade;
+        pill.className = 'grade-pill';
+      } else {
+        pill.textContent = '—';
+        pill.className = 'grade-pill empty';
+      }
+    }
+
+    function renderRoster(className, subject, assessmentPoint, term, students) {
+      const rosterArea = document.getElementById('roster-area');
+
+      if (students.length === 0) {
+        rosterArea.innerHTML = '<div class="empty-state">No students found enrolled in ' + subject + ' for ' + className + ' yet.</div>';
+        return;
+      }
+
+      let html = '<p class="term-note">Entering <strong>' + assessmentPoint + '</strong> scores for <strong>' + subject + '</strong> — <strong>' + className + '</strong> — <strong>' + term + '</strong> (set by admin)</p>';
+      html += '<table class="ledger"><tr><th>Admission No</th><th>Student</th><th>Score (0-100)</th><th>Grade</th></tr>';
+
+      students.forEach(function(s) {
+        const initialGrade = gradeForScore(String(s.score));
+        html += '<tr>' +
+          '<td>' + s.admissionNo + '</td>' +
+          '<td>' + s.firstName + ' ' + s.lastName + '</td>' +
+          '<td><input type="number" min="0" max="100" class="score-input" data-adm="' + s.admissionNo +
+            '" value="' + s.score + '" oninput="updateGradePill(this)"></td>' +
+          '<td><span id="grade-' + s.admissionNo + '" class="grade-pill' + (initialGrade ? '' : ' empty') + '">' +
+            (initialGrade || '—') + '</span></td>' +
+          '</tr>';
+      });
+
+      html += '</table>';
+      html += '<br><button class="btn btn-primary" onclick="saveGrades(\'' + className + '\', \'' + subject + '\', \'' + assessmentPoint + '\')" id="save-btn">Save all scores</button>';
+      html += '<div id="save-result" class="result-box"></div>';
+
+      rosterArea.innerHTML = html;
+    }
+
+    function saveGrades(className, subject, assessmentPoint) {
+      const btn = document.getElementById('save-btn');
+      const resultBox = document.getElementById('save-result');
+      const inputs = document.querySelectorAll('.score-input');
+
+      const scoreEntries = [];
+      inputs.forEach(function(input) {
+        scoreEntries.push({
+          admissionNo: input.getAttribute('data-adm'),
+          score: input.value.trim()
+        });
+      });
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      resultBox.className = 'result-box';
+      resultBox.removeAttribute('style');
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = 'Save all scores';
+          resultBox.className = 'result-box success';
+          resultBox.textContent = res.saved + ' score(s) saved.';
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = 'Save all scores';
+          resultBox.className = 'result-box error';
+          resultBox.textContent = err.message || String(err);
+        })
+        .saveGradeBatch(className, subject, assessmentPoint, scoreEntries);
+    }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+    @page { 
+        size: A4 portrait; 
+        margin: 10mm 12mm 10mm 12mm; 
+    }
+    * {
+        box-sizing: border-box;
+    }
+    body { 
+        font-family: 'Segoe UI', Arial, sans-serif; 
+        font-size: 10.5px; 
+        color: #333; 
+        margin: 0; 
+        padding: 0; 
+        background-color: #fff; 
+    }
+    
+    .page { 
+        width: 100%; 
+        min-height: 270mm;
+        position: relative; 
+        display: flex; 
+        flex-direction: column; 
+        justify-content: space-between; 
+        page-break-after: always;
+        break-after: page;
+    }
+    .page:last-child {
+        page-break-after: avoid;
+        break-after: avoid;
+    }
+
+    .flex-grow-content { 
+        flex: 1 0 auto; 
+    }
+    
+    .header-container { 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+        margin-bottom: 10px; 
+        border-bottom: 2px solid #e2e8f0; 
+        padding-bottom: 6px; 
+    }
+    .header-logo { 
+        max-width: 105px; 
+        max-height: 60px; 
+        object-fit: contain; 
+    }
+    .header-text { 
+        text-align: center; 
+        flex-grow: 1; 
+    }
+    .header-text h1 { 
+        margin: 0; 
+        font-size: 16px; 
+        color: #2b2b5c; 
+        text-transform: uppercase; 
+        letter-spacing: 0.5px;
+    }
+    .header-text h2 { 
+        margin: 2px 0; 
+        font-size: 12.5px; 
+        color: #475569; 
+    }
+    .header-text h3 { 
+        margin: 1px 0; 
+        font-size: 10.5px; 
+        color: #64748b; 
+    }
+    
+    .student-info { 
+        display: flex; 
+        justify-content: space-between; 
+        border: 1px solid #cbd5e1; 
+        border-top: 4px solid #2b2b5c; 
+        border-radius: 4px; 
+        padding: 7px 10px; 
+        margin-bottom: 10px; 
+        background-color: #f8fafc; 
+    }
+    .student-info-col { 
+        width: 32%; 
+    }
+    .student-info p { 
+        margin: 2.5px 0; 
+        color: #334155; 
+        font-size: 10.5px;
+    }
+
+    .section-title { 
+        font-size: 12px; 
+        font-weight: bold; 
+        color: #2b2b5c; 
+        margin-bottom: 8px; 
+        border-bottom: 2px solid #2b2b5c; 
+        padding-bottom: 3px; 
+        text-transform: uppercase; 
+    }
+
+    table { 
+        width: 100%; 
+        border-collapse: collapse; 
+        margin-bottom: 10px; 
+        border: 1px solid #cbd5e1; 
+    }
+    th, td { 
+        border: 1px solid #cbd5e1; 
+        padding: 5px 7px; 
+        text-align: center; 
+        font-size: 10px;
+    }
+    th { 
+        background-color: #2b2b5c; 
+        color: #ffffff; 
+        font-weight: 600; 
+        font-size: 9.5px; 
+        text-transform: uppercase; 
+    }
+    tbody tr:nth-child(even) { 
+        background-color: #f8fafc; 
+    }
+    .text-left { 
+        text-align: left; 
+    }
+    
+    .comments-section { 
+        margin-bottom: 10px; 
+        background-color: #f8fafc; 
+        border: 1px solid #e2e8f0; 
+        border-radius: 4px; 
+        padding: 8px 10px; 
+    }
+    .comments-section p { 
+        margin: 2.5px 0 6px 0; 
+        line-height: 1.35; 
+        color: #334155; 
+        font-size: 10.5px;
+    }
+    .comments-section p:last-child {
+        margin-bottom: 0;
+    }
+    .comments-section strong { 
+        color: #2b2b5c; 
+    }
+
+    /* Student Swimming Level Section */
+    .swimming-section {
+        margin-bottom: 10px;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+    .swimming-heading {
+        font-size: 11px;
+        font-weight: bold;
+        color: #2b2b5c;
+        text-transform: uppercase;
+        border-bottom: 1.5px solid #2b2b5c;
+        padding-bottom: 2px;
+        margin-bottom: 6px;
+    }
+    .swimming-table {
+        margin-bottom: 0;
+    }
+    .swimming-table th {
+        background-color: #2b2b5c;
+        color: #ffffff;
+        text-align: left;
+        padding: 4.5px 8px;
+        font-size: 9.5px;
+    }
+    .swimming-table td {
+        text-align: left;
+        padding: 5px 10px;
+        background-color: #f8fafc;
+    }
+    .swimming-bullets {
+        margin: 0;
+        padding-left: 16px;
+        color: #334155;
+        font-size: 9.8px;
+        line-height: 1.35;
+    }
+    .swimming-bullets li {
+        margin-bottom: 2px;
+    }
+    .swimming-bullets li:last-child {
+        margin-bottom: 0;
+    }
+    
+    .footer-container { 
+        margin-top: auto; 
+        padding-top: 5px;
+    }
+    .footer-info { 
+        border-top: 2px solid #2b2b5c; 
+        padding-top: 5px; 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+        font-size: 9.5px; 
+        font-weight: bold; 
+        color: #2b2b5c; 
+    }
+    .footer-info p { 
+        margin: 1px 0; 
+    }
+    .footer-info a { 
+        color: #2b2b5c; 
+        text-decoration: none; 
+    }
+    .page-number { 
+        text-align: right; 
+        font-size: 8.5px; 
+        margin-top: 3px; 
+        color: #64748b; 
+    }
+</style>
+</head>
+<body>
+
+    <!-- PAGE 1 -->
+    <div class="page">
+        <div class="flex-grow-content">
+            <div class="header-container">
+                <img src="{{blackRhinoLogo}}" alt="Black Rhino Logo" class="header-logo">
+                <div class="header-text">
+                    <h1>Black Rhino International School</h1>
+                    <h2>{{schoolLevel}} Progress Report (Checkpoint)</h2>
+                    <h3>{{term}} | Academic Year {{academicYear}}</h3>
+                </div>
+                <img src="{{cambridgeLogo}}" alt="Cambridge Logo" class="header-logo">
+            </div>
+
+            <div class="student-info">
+                <div class="student-info-col">
+                    <p><strong>Student's name:</strong> {{studentName}}</p>
+                    <p><strong>Year:</strong> {{className}}</p>
+                    <p><strong>Homeroom teacher:</strong> {{homeroomTeacher}}</p>
+                </div>
+                <div class="student-info-col">
+                    <p><strong>Gender:</strong> {{gender}}</p>
+                    <p><strong>Attendance:</strong> {{attendance}}%</p>
+                </div>
+                <div class="student-info-col">
+                    <p><strong>Late:</strong> {{lateDays}} days</p>
+                    <p><strong>Absent:</strong> {{absentDays}} days</p>
+                    <p><strong>Excused:</strong> {{excusedDays}} days</p>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th class="text-left">Subjects</th>
+                        <th>Classwork</th>
+                        <th>Mid-Term</th>
+                        <th>End-Term</th>
+                        <th>Average</th>
+                        <th>Band</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{subjectRows}}
+                </tbody>
+            </table>
+
+            <div class="comments-section">
+                <p><strong>Overall Average:</strong> {{overall}} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <strong>Overall Band:</strong> {{overallGrade}}</p>
+                <p><strong>Overall Progress Expectation:</strong><br>{{overallDescriptor}}</p>
+                <p><strong>Performance on Physical Education (P.E)/ Sports:</strong> {{peComment}}</p>
+                <p><strong>Overall Progress Comment:</strong><br>{{progressComment}}</p>
+            </div>
+
+            {{swimmingSection}}
+        </div>
+
+        <div class="footer-container">
+            <div class="footer-info">
+                <div>
+                    <p>Black Rhino Foundation Ltd.</p>
+                    <p>P.O. Box 388, Karatu</p>
+                </div>
+                <div style="text-align: right;">
+                    <p><a href="https://www.blackrhinoacademy.org" target="_blank">www.blackrhinoacademy.org</a></p>
+                    <p><a href="mailto:info@blackrhinoacademy.org">info@blackrhinoacademy.org</a></p>
+                </div>
+            </div>
+            <div class="page-number">Page 1 of 2</div>
+        </div>
+    </div>
+
+    <!-- PAGE 2 -->
+    <div class="page">
+        <div class="flex-grow-content">
+            <div class="header-container">
+                <img src="{{blackRhinoLogo}}" alt="Black Rhino Logo" class="header-logo">
+                <div class="header-text">
+                    <h1>Black Rhino International School</h1>
+                    <h2>Checkpoint Performance Scale & Descriptors</h2>
+                </div>
+                <img src="{{cambridgeLogo}}" alt="Cambridge Logo" class="header-logo">
+            </div>
+
+            <div class="section-title">{{schoolLevel}} Performance Bands {{yearRange}}</div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Performance Band</th>
+                        <th>Score Range</th>
+                        <th class="text-left">Descriptor / Expectation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td><strong>Outstanding</strong></td><td>41 – 50</td><td class="text-left">Demonstrates thorough understanding and applies knowledge fluently across complex scenarios.</td></tr>
+                    <tr><td><strong>High</strong></td><td>31 – 40</td><td class="text-left">Shows clear understanding of core concepts with consistent execution.</td></tr>
+                    <tr><td><strong>Good</strong></td><td>21 – 30</td><td class="text-left">Meets expected standards and handles standard tasks effectively.</td></tr>
+                    <tr><td><strong>Aspiring</strong></td><td>11 – 20</td><td class="text-left">Developing grasp of foundational skills; requires targeted guidance.</td></tr>
+                    <tr><td><strong>Basic</strong></td><td>1 – 10</td><td class="text-left">Requires significant support to achieve learning objectives.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="footer-container">
+            <div class="footer-info">
+                <div>
+                    <p>Black Rhino Foundation Ltd.</p>
+                    <p>P.O. Box 388, Karatu</p>
+                </div>
+                <div style="text-align: right;">
+                    <p><a href="https://www.blackrhinoacademy.org" target="_blank">www.blackrhinoacademy.org</a></p>
+                    <p><a href="mailto:info@blackrhinoacademy.org">info@blackrhinoacademy.org</a></p>
+                </div>
+            </div>
+            <div class="page-number">Page 2 of 2</div>
+        </div>
+    </div>
+
+</body>
+</html>

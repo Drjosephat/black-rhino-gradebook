@@ -1,0 +1,18 @@
+# Google Apps Script authentication
+.clasprc.json
+
+# Environment variables and secrets
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+service-account.json
+
+# Dependencies
+node_modules/
+
+# Temporary files
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    .field-row { display: flex; gap: 14px; margin-bottom: 18px; align-items: flex-end; flex-wrap: wrap; }
+    select { min-width: 200px; }
+    input[type=number] { width: 70px; text-align: center; }
+    .topic-input { min-width: 240px; }
+    
+    .grade-pill {
+      display: inline-block;
+      min-width: 30px;
+      text-align: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .grade-pill.a-star, .grade-pill.a { background: #dcfce7; color: #15803d; }
+    .grade-pill.b { background: #dbeafe; color: #1d4ed8; }
+    .grade-pill.c { background: #fef9c3; color: #a16207; }
+    .grade-pill.d, .grade-pill.e { background: #ffedd5; color: #c2410c; }
+    .grade-pill.f, .grade-pill.g { background: #f1f5f9; color: #475569; }
+    .grade-pill.u { background: #fee2e2; color: #b91c1c; }
+    .grade-pill.empty { background: #f1f5f9; color: #94a3b8; font-weight: 400; }
+
+    .term-note { color: var(--ink-muted); font-size: 0.85rem; margin-bottom: 20px; }
+    .units-done {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-top: 6px;
+      margin-bottom: 0;
+    }
+    .units-done strong { color: var(--ink-secondary); }
+    .unit-topic-sub {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 400;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .summary-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .summary-card h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 1rem;
+      color: #1e293b;
+    }
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    .summary-table th, .summary-table td {
+      border: 1px solid #e2e8f0;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .summary-table th {
+      background-color: #f8fafc;
+      font-weight: 600;
+      color: #475569;
+    }
+    .summary-table td.name-col {
+      text-align: left;
+      font-weight: 500;
+      color: #0f172a;
+    }
+    .col-cw {
+      background-color: #f0f9ff;
+      font-weight: 600;
+      color: #0369a1;
+    }
+    .col-overall {
+      background-color: #f0fdf4;
+      font-weight: 700;
+      color: #15803d;
+    }
+    .col-grade {
+      background-color: #f8fafc;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+    <h1>Grade entry</h1>
+
+    <div class="field-row">
+      <div>
+        <label>Class</label>
+        <select id="class-select" onchange="onClassChange()">
+          <option value="">— Select class —</option>
+          <? classes.forEach(function(c) { ?>
+            <option value="<?= c ?>"><?= c ?></option>
+          <? }); ?>
+        </select>
+      </div>
+      <div>
+        <label>Subject</label>
+        <select id="subject-select" onchange="onSubjectChange()" disabled>
+          <option value="">— Select class first —</option>
+        </select>
+      </div>
+      <div>
+        <label>Assessment point</label>
+        <select id="assessment-select" onchange="onAssessmentChange()" disabled>
+          <option value="">— Select subject first —</option>
+        </select>
+        <p id="units-done-note" class="units-done" style="display:none;"></p>
+      </div>
+      <div id="topic-field-wrap" style="display:none;">
+        <label>Topic / Unit Title <span style="font-weight:400; color:var(--ink-muted);">(shown to students)</span></label>
+        <input type="text" id="topic-input" class="topic-input" placeholder="e.g. Organic Chemistry">
+      </div>
+    </div>
+
+    <!-- Container for dynamic Classwork & Grade Overview Summary Table -->
+    <div id="summary-table-area"></div>
+
+    <!-- Active Assessment Grade Input Roster -->
+    <div id="roster-area"></div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+  <script>
+    const INITIAL_CLASS = '<?!= initialClass || "" ?>';
+    const INITIAL_SUBJECT = '<?!= initialSubject || "" ?>';
+    let cachedTopicsByUnit = {};
+
+    document.addEventListener('DOMContentLoaded', function() {
+      if (INITIAL_CLASS) {
+        const classSelect = document.getElementById('class-select');
+        classSelect.value = INITIAL_CLASS;
+        if (classSelect.value === INITIAL_CLASS) {
+          onClassChange(INITIAL_SUBJECT);
+        }
+      }
+    });
+
+    function escHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function onClassChange(preselectSubject) {
+      const className = document.getElementById('class-select').value;
+      const subjectSelect = document.getElementById('subject-select');
+      const assessmentSelect = document.getElementById('assessment-select');
+      const rosterArea = document.getElementById('roster-area');
+      const summaryArea = document.getElementById('summary-table-area');
+      const unitsDoneNote = document.getElementById('units-done-note');
+      const topicWrap = document.getElementById('topic-field-wrap');
+
+      cachedTopicsByUnit = {};
+      rosterArea.innerHTML = '';
+      summaryArea.innerHTML = '';
+      assessmentSelect.innerHTML = '<option value="">— Select subject first —</option>';
+      assessmentSelect.disabled = true;
+      unitsDoneNote.style.display = 'none';
+      topicWrap.style.display = 'none';
+      document.getElementById('topic-input').value = '';
+      subjectSelect.innerHTML = '<option value="">Loading…</option>';
+      subjectSelect.disabled = true;
+
+      if (!className) {
+        subjectSelect.innerHTML = '<option value="">— Select class first —</option>';
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function(subjects) {
+          if (subjects.length === 0) {
+            subjectSelect.innerHTML = '<option value="">No subjects assigned for this class</option>';
+            return;
+          }
+          let html = '<option value="">— Select subject —</option>';
+          subjects.forEach(function(s) {
+            html += '<option value="' + s + '">' + s + '</option>';
+          });
+          subjectSelect.innerHTML = html;
+          subjectSelect.disabled = false;
+
+          if (preselectSubject && subjects.indexOf(preselectSubject) !== -1) {
+            subjectSelect.value = preselectSubject;
+            onSubjectChange();
+          }
+        })
+        .withFailureHandler(function(err) {
+          subjectSelect.innerHTML = '<option value="">Error loading subjects</option>';
+          rosterArea.innerHTML = '<div class="result-box error" style="display:block;">' +
+            (err.message || String(err)) + '</div>';
+        })
+        .getGradeEntrySubjectsForClass(className);
+    }
+
+    function onSubjectChange() {
+      const className = document.getElementById('class-select').value;
+      const subject = document.getElementById('subject-select').value;
+      const assessmentSelect = document.getElementById('assessment-select');
+      const rosterArea = document.getElementById('roster-area');
+      const summaryArea = document.getElementById('summary-table-area');
+      const unitsDoneNote = document.getElementById('units-done-note');
+      const topicWrap = document.getElementById('topic-field-wrap');
+
+      cachedTopicsByUnit = {};
+      rosterArea.innerHTML = '';
+      summaryArea.innerHTML = '';
+      unitsDoneNote.style.display = 'none';
+      topicWrap.style.display = 'none';
+      document.getElementById('topic-input').value = '';
+
+      if (!subject) {
+        assessmentSelect.innerHTML = '<option value="">— Select subject first —</option>';
+        assessmentSelect.disabled = true;
+        return;
+      }
+
+      loadSummaryTable(className, subject);
+
+      assessmentSelect.innerHTML = '<option value="">Loading…</option>';
+      assessmentSelect.disabled = true;
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          cachedTopicsByUnit = res.topicsByUnit || {};
+          let html = '<option value="">— Select assessment point —</option>';
+
+          const availableUnits = res.available.filter(function(p) {
+            return /^Unit \d+$/i.test(p);
+          });
+          const termPoints = res.available.filter(function(p) {
+            return p === 'Midterm' || p === 'End Term';
+          });
+
+          if (availableUnits.length > 0) {
+            html += '<optgroup label="Unit assessments">';
+            availableUnits.forEach(function(p) {
+              const lbl = cachedTopicsByUnit[p] ? (p + ' — ' + cachedTopicsByUnit[p]) : p;
+              html += '<option value="' + p + '">' + escHtml(lbl) + '</option>';
+            });
+            html += '</optgroup>';
+          }
+
+          html += '<optgroup label="Term assessments">';
+          termPoints.forEach(function(p) {
+            const lbl = cachedTopicsByUnit[p] ? (p + ' — ' + cachedTopicsByUnit[p]) : p;
+            html += '<option value="' + p + '">' + escHtml(lbl) + '</option>';
+          });
+          html += '</optgroup>';
+
+          assessmentSelect.innerHTML = html;
+          assessmentSelect.disabled = false;
+
+          if (res.alreadyEntered.length > 0) {
+            const formatted = res.alreadyEntered.map(function(u) {
+              return cachedTopicsByUnit[u] ? (u + ' (' + cachedTopicsByUnit[u] + ')') : u;
+            });
+            unitsDoneNote.innerHTML =
+              'Already recorded this year: <strong>' +
+              escHtml(formatted.join(', ')) + '</strong>';
+            unitsDoneNote.style.display = 'block';
+          } else {
+            unitsDoneNote.style.display = 'none';
+          }
+        })
+        .withFailureHandler(function(err) {
+          assessmentSelect.innerHTML = '<option value="">Error loading assessment points</option>';
+          rosterArea.innerHTML = '<div class="result-box error" style="display:block;">' +
+            (err.message || String(err)) + '</div>';
+        })
+        .getAvailableAssessmentPoints(className, subject);
+    }
+
+    function loadSummaryTable(className, subject) {
+      const summaryArea = document.getElementById('summary-table-area');
+      summaryArea.innerHTML = '<p class="term-note">Loading grade overview table...</p>';
+
+      google.script.run
+        .withSuccessHandler(function(data) {
+          renderSummaryTable(data);
+        })
+        .withFailureHandler(function(err) {
+          summaryArea.innerHTML = '<div class="result-box error" style="display:block;">' +
+            (err.message || String(err)) + '</div>';
+        })
+        .getGradeEntrySummaryData(className, subject);
+    }
+
+    function getBadgeCssClass(grade) {
+      if (!grade) return 'empty';
+      var g = grade.toUpperCase();
+      if (g === 'A*') return 'a-star';
+      if (g === 'A') return 'a';
+      if (g === 'B') return 'b';
+      if (g === 'C') return 'c';
+      if (g === 'D') return 'd';
+      if (g === 'E') return 'e';
+      if (g === 'F') return 'f';
+      if (g === 'G') return 'g';
+      if (g === 'U') return 'u';
+      return 'empty';
+    }
+
+    function gradeForScore(score) {
+      if (score === '' || score === null || isNaN(score)) return '';
+      const num = Number(score);
+      if (num < 0 || num > 100) return '';
+
+      const rounded = Math.round(num);
+
+      if (rounded >= 90) return 'A*';
+      if (rounded >= 80) return 'A';
+      if (rounded >= 70) return 'B';
+      if (rounded >= 60) return 'C';
+      if (rounded >= 50) return 'D';
+      if (rounded >= 40) return 'E';
+      if (rounded >= 30) return 'F';
+      if (rounded >= 20) return 'G';
+      return 'U';
+    }
+
+    function renderSummaryTable(data) {
+      const summaryArea = document.getElementById('summary-table-area');
+
+      if (!data.students || data.students.length === 0) {
+        summaryArea.innerHTML = '';
+        return;
+      }
+
+      const units = data.units || [];
+      const topics = data.topicsByUnit || {};
+
+      let html = '<div class="summary-card">';
+      html += '<h3>Grade Overview Summary</h3>';
+      html += '<table class="summary-table"><thead><tr>';
+      html += '<th>Student Name</th>';
+
+      units.forEach(function(u) {
+        const tSub = topics[u] ? '<span class="unit-topic-sub">' + escHtml(topics[u]) + '</span>' : '';
+        html += '<th>' + escHtml(u) + tSub + '</th>';
+      });
+
+      html += '<th class="col-cw">Classwork (CW)</th>';
+      html += '<th>Midterm</th>';
+      html += '<th>End Term</th>';
+      html += '<th class="col-overall">Overall Average</th>';
+      html += '<th class="col-grade">Grade</th>';
+      html += '</tr></thead><tbody>';
+
+      data.students.forEach(function(student) {
+        let unitSum = 0;
+        let unitCount = 0;
+        const safeAdm = String(student.admissionNo || '').replace(/'/g, "\\'");
+
+        html += '<tr><td class="name-col">' +
+          (safeAdm
+            ? '<a class="student-link" onclick="openStudentDrawer(\'' + safeAdm + '\')">' + student.name + '</a>'
+            : student.name) +
+          '</td>';
+
+        units.forEach(function(u) {
+          const score = student.scores[u];
+          if (score !== undefined && score !== null && !isNaN(score)) {
+            unitSum += Number(score);
+            unitCount++;
+            html += '<td>' + Number(score).toFixed(1) + '</td>';
+          } else {
+            html += '<td>—</td>';
+          }
+        });
+
+        const classworkAvg = unitCount > 0 ? (unitSum / unitCount) : null;
+        const cwDisplay = classworkAvg !== null ? classworkAvg.toFixed(1) : '—';
+        html += '<td class="col-cw">' + cwDisplay + '</td>';
+
+        const midtermScore = (student.scores['Midterm'] !== undefined && student.scores['Midterm'] !== null) 
+          ? Number(student.scores['Midterm']) : null;
+        const endtermScore = (student.scores['End Term'] !== undefined && student.scores['End Term'] !== null) 
+          ? Number(student.scores['End Term']) : null;
+
+        html += '<td>' + (midtermScore !== null ? midtermScore.toFixed(1) : '—') + '</td>';
+        html += '<td>' + (endtermScore !== null ? endtermScore.toFixed(1) : '—') + '</td>';
+
+        let termSum = 0;
+        let termCount = 0;
+
+        if (classworkAvg !== null) { termSum += classworkAvg; termCount++; }
+        if (midtermScore !== null) { termSum += midtermScore; termCount++; }
+        if (endtermScore !== null) { termSum += endtermScore; termCount++; }
+
+        const overallAvg = termCount > 0 ? (termSum / termCount) : null;
+        const overallDisplay = overallAvg !== null ? overallAvg.toFixed(1) : '—';
+
+        html += '<td class="col-overall">' + overallDisplay + '</td>';
+
+        const letterGrade = overallAvg !== null ? gradeForScore(overallAvg) : '';
+        const badgeCss = getBadgeCssClass(letterGrade);
+
+        if (letterGrade) {
+          html += '<td class="col-grade"><span class="grade-pill ' + badgeCss + '">' + letterGrade + '</span></td>';
+        } else {
+          html += '<td class="col-grade"><span class="grade-pill empty">—</span></td>';
+        }
+
+        html += '</tr>';
+      });
+
+      html += '</tbody></table></div>';
+      summaryArea.innerHTML = html;
+    }
+
+    function onAssessmentChange() {
+      const assessmentPoint = document.getElementById('assessment-select').value;
+      const topicWrap = document.getElementById('topic-field-wrap');
+      const topicInput = document.getElementById('topic-input');
+
+      if (!assessmentPoint) {
+        topicWrap.style.display = 'none';
+        topicInput.value = '';
+      } else {
+        topicWrap.style.display = 'block';
+        topicInput.value = cachedTopicsByUnit[assessmentPoint] || '';
+      }
+      loadRoster();
+    }
+
+    function loadRoster() {
+      const className = document.getElementById('class-select').value;
+      const subject = document.getElementById('subject-select').value;
+      const assessmentPoint = document.getElementById('assessment-select').value;
+      const rosterArea = document.getElementById('roster-area');
+
+      if (!className || !subject || !assessmentPoint) {
+        rosterArea.innerHTML = '';
+        return;
+      }
+
+      rosterArea.innerHTML = '<p class="term-note">Loading roster…</p>';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res.topic) {
+            document.getElementById('topic-input').value = res.topic;
+          }
+          renderRoster(className, subject, assessmentPoint, res.term, res.students);
+        })
+        .withFailureHandler(function(err) {
+          rosterArea.innerHTML = '<div class="result-box error" style="display:block;">' +
+            (err.message || String(err)) + '</div>';
+        })
+        .getRosterForGradeEntry(className, subject, assessmentPoint);
+    }
+
+    function updateGradePill(inputEl) {
+      const pill = document.getElementById('grade-' + inputEl.getAttribute('data-adm'));
+      const grade = gradeForScore(inputEl.value.trim());
+      const badgeCss = getBadgeCssClass(grade);
+
+      if (grade) {
+        pill.textContent = grade;
+        pill.className = 'grade-pill ' + badgeCss;
+      } else {
+        pill.textContent = '—';
+        pill.className = 'grade-pill empty';
+      }
+    }
+
+    function renderRoster(className, subject, assessmentPoint, term, students) {
+      const rosterArea = document.getElementById('roster-area');
+
+      if (students.length === 0) {
+        rosterArea.innerHTML = '<div class="empty-state">No students found enrolled in ' + subject + ' for ' + className + ' yet.</div>';
+        return;
+      }
+
+      let html = '<p class="term-note">Entering <strong>' + assessmentPoint + '</strong> scores for <strong>' +
+        subject + '</strong> — <strong>' + className + '</strong> — <strong>' + term + '</strong> (set by admin)</p>';
+      html += '<table class="ledger"><tr><th>Admission No</th><th>Student</th><th>Score (0-100)</th><th>Grade</th></tr>';
+
+      students.forEach(function(s) {
+        const initialGrade = gradeForScore(String(s.score));
+        const badgeCss = getBadgeCssClass(initialGrade);
+        const safeAdm = String(s.admissionNo || '').replace(/'/g, "\\'");
+
+        html += '<tr>' +
+          '<td>' + s.admissionNo + '</td>' +
+          '<td><a class="student-link" onclick="openStudentDrawer(\'' + safeAdm + '\')">' + s.firstName + ' ' + s.lastName + '</a></td>' +
+          '<td><input type="number" min="0" max="100" class="score-input" data-adm="' + s.admissionNo +
+            '" value="' + s.score + '" oninput="updateGradePill(this)"></td>' +
+          '<td><span id="grade-' + s.admissionNo + '" class="grade-pill ' + badgeCss + '">' +
+            (initialGrade || '—') + '</span></td>' +
+          '</tr>';
+      });
+
+      html += '</table>';
+      html += '<br><button class="btn btn-primary" onclick="saveGrades(\'' + className + '\', \'' + subject + '\', \'' + assessmentPoint + '\')" id="save-btn">Save all scores</button>';
+      html += '<div id="save-result" class="result-box"></div>';
+
+      rosterArea.innerHTML = html;
+    }
+
+    function saveGrades(className, subject, assessmentPoint) {
+      const btn = document.getElementById('save-btn');
+      const resultBox = document.getElementById('save-result');
+      const inputs = document.querySelectorAll('.score-input');
+      const topicName = document.getElementById('topic-input').value.trim();
+
+      const scoreEntries = [];
+      inputs.forEach(function(input) {
+        scoreEntries.push({
+          admissionNo: input.getAttribute('data-adm'),
+          score: input.value.trim()
+        });
+      });
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      resultBox.className = 'result-box';
+      resultBox.removeAttribute('style');
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = 'Save all scores';
+          resultBox.className = 'result-box success';
+          resultBox.textContent = res.saved + ' score(s) saved' + (topicName ? ' (' + topicName + ').' : '.');
+
+          onSubjectChange();
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = 'Save all scores';
+          resultBox.className = 'result-box error';
+          resultBox.textContent = err.message || String(err);
+        })
+        .saveGradeBatch(className, subject, assessmentPoint, scoreEntries, topicName);
+    }
+  </script>
+
+</body>
+</html>

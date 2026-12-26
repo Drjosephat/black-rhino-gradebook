@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    /* Staff Dashboard vs Rhino Roar Switcher */
+    .home-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+    .home-view-tabs {
+      display: flex;
+      gap: 8px;
+    }
+    .home-tab-btn {
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .home-tab-btn:hover {
+      border-color: #0f172a;
+      color: #0f172a;
+    }
+    .home-tab-btn.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+
+    /* Early Warning & Student Support Radar */
+    .ew-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin: 18px 0 24px 0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .ew-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .ew-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ew-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0;
+    }
+    .ew-count-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+    .ew-count-badge.clear {
+      background: #f0fdf4;
+      color: #15803d;
+      border-color: #bbf7d0;
+    }
+    .ew-filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ew-filter-btn {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ew-filter-btn.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+    .ew-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 10px;
+    }
+    .ew-item {
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #f59e0b;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fffbeb;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .ew-item:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+    }
+    .ew-item.high {
+      border-left-color: #dc2626;
+      background: #fef2f2;
+    }
+    .ew-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .ew-student-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #0f172a;
+    }
+    .ew-class-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+    .ew-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .ew-tag {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    .ew-tag.checkin    { color: #6d28d9; background: #f5f3ff; border-color: #ddd6fe; }
+    .ew-tag.attendance { color: #b91c1c; }
+    .ew-tag.academic   { color: #c2410c; }
+    .ew-tag.conference { color: #1d4ed8; }
+    .ew-clear-msg {
+      font-size: 0.86rem;
+      color: #15803d;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+
+    /* Kudos & House Standings */
+    .kudos-houses-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .kudos-form-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1.4fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    @media (max-width: 820px) {
+      .kudos-form-grid { grid-template-columns: 1fr; }
+    }
+    .kudos-input {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-family: inherit;
+      background: #ffffff;
+    }
+
+    /* Student Questions Inbox */
+    .sq-item {
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #1d4ed8;
+      border-radius: 8px;
+      padding: 11px 13px;
+      background: #f8fafc;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .sq-item:last-child { margin-bottom: 0; }
+
+    /* SLT Executive Analytics */
+    .slt-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .slt-kpi-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .slt-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+    .slt-table th, .slt-table td {
+      border: 1px solid #e2e8f0;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .slt-table th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 600;
+    }
+    .slt-table td.left {
+      text-align: left;
+      font-weight: 600;
+      color: #0f172a;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+    <div class="home-header-row">
+      <div>
+        <h1 style="margin:0;">
+          <? if (staffRecord.role === 'Admin') { ?>School overview<? } else { ?>Welcome back, <?= staffRecord.fullName.split(' ')[0] ?><? } ?>
+        </h1>
+        <p class="dash-sub" id="today-label" style="margin-top:4px;"></p>
+      </div>
+      <div class="home-view-tabs">
+        <button type="button" id="homeTabDash" class="home-tab-btn active" onclick="switchHomeTab('dash')">📊 Dashboard</button>
+        <button type="button" id="homeTabMag" class="home-tab-btn" onclick="switchHomeTab('mag')">📰 The Rhino Roar</button>
+      </div>
+    </div>
+
+    <!-- View 1: Main Staff / Admin Dashboard -->
+    <div id="home-dashboard-view">
+      <div class="stat-grid" id="stat-grid">
+        <div class="loading-state"><span class="spinner"></span> Loading dashboard…</div>
+      </div>
+
+      <div id="early-warning-section"></div>
+      <div id="student-questions-section"></div>
+      <div id="kudos-section"></div>
+      <div id="slt-analytics-section"></div>
+      <div id="homeroom-section"></div>
+      <div id="classes-section"></div>
+      <div id="teaching-section"></div>
+      <div id="activity-section"></div>
+      <div id="actions-section"></div>
+    </div>
+
+    <!-- View 2: The Rhino Roar Magazine Hub -->
+    <div id="home-magazine-view" style="display:none;">
+      <?!= include('rhino_roar_hub'); ?>
+    </div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+  <script>
+    const IS_ADMIN = <?!= staffRecord.role === 'Admin' ? 'true' : 'false' ?>;
+    const BASE_URL = '<?!= baseUrl ?>';
+
+    function switchHomeTab(tabName) {
+      const isMag = tabName === 'mag';
+      document.getElementById('home-dashboard-view').style.display = isMag ? 'none' : 'block';
+      document.getElementById('home-magazine-view').style.display = isMag ? 'block' : 'none';
+      document.getElementById('homeTabDash').classList.toggle('active', !isMag);
+      document.getElementById('homeTabMag').classList.toggle('active', isMag);
+    }
+
+    const TRACK_META = {
+      'Descriptive-5':      { label: 'Early Years', pill: 'pill-pink',   page: 'descriptive_entry' },
+      'Descriptive-6':      { label: 'Year 1-2',    pill: 'pill-orange', page: 'descriptive_entry' },
+      'Numeric-Checkpoint': { label: 'Checkpoint',  pill: 'pill-green',  page: 'checkpoint_entry' },
+      'Numeric-7':          { label: 'A*-U',        pill: 'pill-blue',   page: 'grade_entry' }
+    };
+
+    const ICONS = {
+      students: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="6" r="3"/><path d="M1 16c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>',
+      term:     '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="7"/><path d="M9 5v4l3 3"/></svg>',
+      present:  '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5l4 4 8-8.5"/></svg>',
+      absent:   '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l10 10M14 4L4 14"/></svg>',
+      late:     '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="10" r="6"/><path d="M9 7v3l2 1.5M7 1.5h4"/></svg>',
+      excused:  '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="7"/><path d="M6 9l2 2 4-4"/></svg>',
+      classes:  '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M2 7h14M6 3v4M12 3v4"/></svg>',
+      book:     '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="2" width="12" height="14" rx="1"/><path d="M6 7h6M6 10h6M6 13h4"/></svg>'
+    };
+
+    const ACTION_LABELS = {
+      ADD_STUDENT: 'Student added',
+      BULK_ADD_STUDENTS: 'Students added in bulk',
+      EDIT_STUDENT: 'Student edited',
+      WITHDRAW_STUDENT: 'Student withdrawn',
+      REACTIVATE_STUDENT: 'Student reactivated',
+      SAVE_GRADES: 'Grades saved',
+      SAVE_CHECKPOINT_GRADES: 'Checkpoint grades saved',
+      SAVE_DESCRIPTIVE_RATINGS: 'Ratings saved',
+      SAVE_ATTENDANCE: 'Attendance saved',
+      GENERATE_REPORT_CARDS: 'Report cards generated',
+      GENERATE_DESCRIPTIVE_REPORT_CARDS: 'Report cards generated',
+      APPROVE_REPORT_BATCH: 'Report cards approved',
+      SEND_REPORT_CARD: 'Report card sent',
+      SEND_REPORT_CARD_BATCH: 'Report cards sent',
+      TEST_SEND_REPORT_CARD: 'Test report card sent',
+      ADD_STAFF: 'Staff added',
+      EDIT_STAFF: 'Staff edited',
+      DEACTIVATE_STAFF: 'Staff deactivated',
+      REACTIVATE_STAFF: 'Staff reactivated',
+      SET_CURRENT_TERM: 'Term changed',
+      SET_STUDENT_SUBJECTS: 'Student subjects updated',
+      AWARD_SHOUTOUT: 'Rhino Shout-Out awarded',
+      UPDATE_MAGAZINE_EDITORS: 'Magazine editorial team updated'
+    };
+
+    const AVATAR_COLORS = ['blue', 'green', 'purple', 'pink', 'orange', 'brown'];
+
+    let EW_STATE = {
+      flags: [],
+      filter: 'all'
+    };
+
+    let KUDOS_DATA = null;
+    let OPEN_QUESTIONS = [];
+    let SLT_CSV_CACHE = '';
+
+    // ---------- helpers ----------
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function trackMeta(track) {
+      return TRACK_META[track] || { label: track || '', pill: 'pill-gray', page: 'grade_entry' };
+    }
+
+    function avatarFor(name) {
+      const parts = String(name || '?').trim().split(/\s+/);
+      const initials = ((parts[0] || '')[0] || '?') + ((parts[1] || '')[0] || '');
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) % AVATAR_COLORS.length;
+      return { initials: initials.toUpperCase(), color: AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length] };
+    }
+
+    function link(page) {
+      return BASE_URL + '?page=' + page;
+    }
+
+    function showError(err) {
+      document.getElementById('stat-grid').innerHTML =
+        '<div class="result-box error" style="display:block;">' + esc(err.message || String(err)) + '</div>';
+    }
+
+    function setSection(id, html) {
+      document.getElementById(id).innerHTML = html;
+    }
+
+    // ---------- Early Warning Radar ----------
+    function setEwFilter(filterType) {
+      EW_STATE.filter = filterType;
+      renderEarlyWarningCard();
+    }
+
+    function renderEarlyWarningRadar(data) {
+      if (!data || !data.scopedCount) {
+        setSection('early-warning-section', '');
+        return;
+      }
+      EW_STATE.flags = data.flags || [];
+      EW_STATE.filter = 'all';
+      renderEarlyWarningCard();
+    }
+
+    function renderEarlyWarningCard() {
+      const flags = EW_STATE.flags;
+      if (flags.length === 0) {
+        setSection('early-warning-section',
+          '<div class="ew-card">' +
+            '<div class="ew-header">' +
+              '<div class="ew-title-wrap">' +
+                '<h2 class="ew-title">Early Warning &amp; Student Support Radar</h2>' +
+                '<span class="ew-count-badge clear">0 flagged</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ew-clear-msg">All students in your classes are currently on track across attendance, grades, check-ins, and parent conference follow-ups.</div>' +
+          '</div>');
+        return;
+      }
+
+      const f = EW_STATE.filter;
+      const filtered = flags.filter(function (item) {
+        if (f === 'all') return true;
+        if (f === 'high') return item.severity === 'high';
+        return item.reasons.some(function (r) { return r.type === f; });
+      });
+
+      const highCount = flags.filter(function (x) { return x.severity === 'high'; }).length;
+      const checkInCount = flags.filter(function (x) {
+        return x.reasons.some(function (r) { return r.type === 'checkin'; });
+      }).length;
+
+      let html = '<div class="ew-card">' +
+        '<div class="ew-header">' +
+          '<div class="ew-title-wrap">' +
+            '<h2 class="ew-title">Early Warning &amp; Student Support Radar</h2>' +
+            '<span class="ew-count-badge">' + flags.length + ' student' + (flags.length === 1 ? '' : 's') + ' need attention</span>' +
+          '</div>' +
+          '<div class="ew-filters">' +
+            '<button type="button" class="ew-filter-btn ' + (f === 'all' ? 'active' : '') + '" onclick="setEwFilter(\'all\')">All (' + flags.length + ')</button>' +
+            (highCount > 0 ? '<button type="button" class="ew-filter-btn ' + (f === 'high' ? 'active' : '') + '" onclick="setEwFilter(\'high\')">High Priority (' + highCount + ')</button>' : '') +
+            (checkInCount > 0 ? '<button type="button" class="ew-filter-btn ' + (f === 'checkin' ? 'active' : '') + '" onclick="setEwFilter(\'checkin\')">Student Check-Ins (' + checkInCount + ')</button>' : '') +
+            '<button type="button" class="ew-filter-btn ' + (f === 'attendance' ? 'active' : '') + '" onclick="setEwFilter(\'attendance\')">Attendance</button>' +
+            '<button type="button" class="ew-filter-btn ' + (f === 'academic' ? 'active' : '') + '" onclick="setEwFilter(\'academic\')">Academics</button>' +
+            '<button type="button" class="ew-filter-btn ' + (f === 'conference' ? 'active' : '') + '" onclick="setEwFilter(\'conference\')">Conference Follow-ups</button>' +
+          '</div>' +
+        '</div>';
+
+      if (filtered.length === 0) {
+        html += '<div style="font-size:0.84rem; color:#64748b; padding:6px 0;">No students match this filter category.</div>';
+      } else {
+        html += '<div class="ew-list">';
+        filtered.forEach(function (st) {
+          const safeAdm = String(st.admissionNo || '').replace(/'/g, "\\'");
+          const tagsHtml = st.reasons.map(function (r) {
+            return '<span class="ew-tag ' + esc(r.type) + '">' + esc(r.label) + '</span>';
+          }).join('');
+
+          html += '<div class="ew-item ' + (st.severity === 'high' ? 'high' : '') + '" onclick="openStudentDrawer(\'' + safeAdm + '\')" title="Click to inspect full transcript & attendance">' +
+            '<div class="ew-item-top">' +
+              '<span class="ew-student-name">' + esc(st.name) + '</span>' +
+              '<span class="ew-class-pill">' + esc(st.className) + '</span>' +
+            '</div>' +
+            '<div class="ew-tags">' + tagsHtml + '</div>' +
+          '</div>';
+        });
+        html += '</div>';
+      }
+
+      html += '</div>';
+      setSection('early-warning-section', html);
+    }
+
+    // ---------- Student Questions Inbox ----------
+    function renderStudentQuestionsInbox(list) {
+      OPEN_QUESTIONS = list || [];
+      if (OPEN_QUESTIONS.length === 0) {
+        setSection('student-questions-section', '');
+        return;
+      }
+
+      const itemsHtml = OPEN_QUESTIONS.map(function (q) {
+        return '<div class="sq-item" id="sq-row-' + q.rowNumber + '">' +
+          '<div>' +
+            '<div style="font-size:0.82rem;font-weight:700;color:#0f172a;margin-bottom:3px;">' +
+              esc(q.studentName) + ' <span style="color:#64748b;font-weight:600;">(' + esc(q.className) + ' · ' + esc(q.subject) + ' · ' + esc(q.when) + ')</span>' +
+            '</div>' +
+            '<div style="font-size:0.84rem;color:#1e293b;">"' + esc(q.question) + '"</div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-outline" style="white-space:nowrap;font-size:0.78rem;padding:5px 10px;" onclick="resolveStudentQuestion(' + q.rowNumber + ', this)">✓ Mark Answered</button>' +
+        '</div>';
+      }).join('');
+
+      setSection('student-questions-section',
+        '<div class="ew-card" style="border-top:3px solid #1d4ed8;">' +
+          '<div class="ew-header">' +
+            '<div class="ew-title-wrap">' +
+              '<h2 class="ew-title">Student Questions Inbox</h2>' +
+              '<span class="ew-count-badge" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;">' + OPEN_QUESTIONS.length + ' open</span>' +
+            '</div>' +
+          '</div>' +
+          itemsHtml +
+        '</div>'
+      );
+    }
+
+    function resolveStudentQuestion(rowNumber, btn) {
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      google.script.run
+        .withSuccessHandler(function () {
+          OPEN_QUESTIONS = OPEN_QUESTIONS.filter(function (q) { return q.rowNumber !== rowNumber; });
+          renderStudentQuestionsInbox(OPEN_QUESTIONS);
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = '✓ Mark Answered';
+          alert(err.message || String(err));
+        })
+        .markStudentQuestionAnswered(rowNumber);
+    }
+
+    // ---------- House Championship & Rhino Shout-Outs ----------
+    function renderKudosWidget(data) {
+      KUDOS_DATA = data;
+      const houses = data.houseStandings || [];
+      const students = data.students || [];
+      const badges = data.badges || [];
+
+      const houseHtml = houses.map(function (h, idx) {
+        const crown = idx === 0 && h.points > 0 ? ' 👑' : '';
+        return '<div style="flex:1;min-width:130px;background:' + h.bg + ';border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;text-align:center;">' +
+          '<div style="font-size:1.3rem;">' + h.emoji + '</div>' +
+          '<div style="font-weight:800;font-size:0.9rem;color:' + h.color + ';">' + esc(h.house) + crown + '</div>' +
+          '<div style="font-weight:800;font-size:1.15rem;color:#0f172a;margin-top:2px;">' + h.points + ' pts</div>' +
+        '</div>';
+      }).join('');
+
+      const studentOpts = students.map(function (s) {
+        return '<option value="' + esc(s.admissionNo) + '">' + esc(s.className + ' — ' + s.name + ' (' + s.house + ')') + '</option>';
+      }).join('');
+
+      const badgeOpts = badges.map(function (b) {
+        return '<option value="' + esc(b.id) + '">' + b.icon + ' ' + esc(b.id) + ' (+' + b.points + ' pts)</option>';
+      }).join('');
+
+      setSection('kudos-section',
+        '<div class="ew-card" style="border-top:3px solid #facc15;">' +
+          '<div class="ew-header">' +
+            '<div class="ew-title-wrap">' +
+              '<h2 class="ew-title">House Championship &amp; Rhino Shout-Outs</h2>' +
+              '<span class="ew-count-badge clear">Python · Sharks · Eagle</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="kudos-houses-row">' + houseHtml + '</div>' +
+          (students.length > 0
+            ? '<div class="kudos-form-grid">' +
+                '<select id="kudosStudentSel" class="kudos-input">' + studentOpts + '</select>' +
+                '<select id="kudosBadgeSel" class="kudos-input">' + badgeOpts + '</select>' +
+                '<input type="text" id="kudosNoteInput" class="kudos-input" maxlength="200" placeholder="Reason for shout-out (optional)…">' +
+                '<button type="button" id="kudosAwardBtn" class="btn btn-primary" onclick="submitRhinoShoutOut()">Award Shout-Out</button>' +
+              '</div>' +
+              '<div id="kudosFeedbackMsg" style="font-size:0.8rem;font-weight:700;color:#15803d;margin-top:8px;"></div>'
+            : '') +
+        '</div>'
+      );
+    }
+
+    function submitRhinoShoutOut() {
+      const adm = document.getElementById('kudosStudentSel').value;
+      const badge = document.getElementById('kudosBadgeSel').value;
+      const note = document.getElementById('kudosNoteInput').value.trim();
+      const btn = document.getElementById('kudosAwardBtn');
+      const msg = document.getElementById('kudosFeedbackMsg');
+
+      btn.disabled = true;
+      btn.textContent = 'Awarding…';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Award Shout-Out';
+          document.getElementById('kudosNoteInput').value = '';
+          KUDOS_DATA.houseStandings = res.houseStandings;
+          renderKudosWidget(KUDOS_DATA);
+          document.getElementById('kudosFeedbackMsg').textContent =
+            '🎉 Awarded ' + res.badge.icon + ' ' + res.badge.id + ' (+' + res.badge.points + ' pts) to ' + res.studentName + ' (' + res.house + ' House)!';
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Award Shout-Out';
+          msg.style.color = '#b91c1c';
+          msg.textContent = err.message || String(err);
+        })
+        .awardRhinoShoutOut(adm, badge, note);
+    }
+
+    // ---------- SLT Executive Analytics & Parent Digest ----------
+    function renderSltExecutiveAnalytics(data) {
+      if (!data) return;
+      SLT_CSV_CACHE = data.csvContent || '';
+
+      const rowsHtml = (data.classes && data.classes.length > 0)
+        ? data.classes.map(function (c) {
+            return '<tr>' +
+              '<td class="left">' + esc(c.className) + '</td>' +
+              '<td>' + esc(c.students) + '</td>' +
+              '<td>' + (c.numericAvg !== null ? esc(c.numericAvg) + '%' : '—') + '</td>' +
+              '<td>' + esc(c.reportsGenerated) + '</td>' +
+              '<td>' + esc(c.reportsSent) + '</td>' +
+              '<td style="font-weight:700;color:#15803d;">' + esc(c.reportsOpened) + '</td>' +
+            '</tr>';
+          }).join('')
+        : '<tr><td colspan="6" style="color:#64748b;padding:12px;">No class records found.</td></tr>';
+
+      setSection('slt-analytics-section',
+        '<div class="ew-card" style="border-top:3px solid #0f766e;">' +
+          '<div class="ew-header">' +
+            '<div class="ew-title-wrap">' +
+              '<h2 class="ew-title">SLT Executive Analytics &amp; Parent Digest (' + esc(data.currentTerm) + ')</h2>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-outline" style="font-size:0.8rem;padding:6px 12px;" onclick="triggerWeeklyDigestNow()">✉️ Send Weekly Parent Digest</button>' +
+              '<button type="button" class="btn btn-primary" style="font-size:0.8rem;padding:6px 12px;" onclick="downloadSltExecutiveCsv()">⬇️ Export Executive CSV</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="slt-digest-banner" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:0.83rem;font-weight:600;"></div>' +
+          '<div class="slt-kpi-grid">' +
+            '<div class="slt-kpi-box"><div style="font-size:1.25rem;font-weight:700;color:#0f172a;">' + esc(data.funnel.generated) + '</div><div style="font-size:0.75rem;color:#64748b;">Reports Generated</div></div>' +
+            '<div class="slt-kpi-box"><div style="font-size:1.25rem;font-weight:700;color:#1d4ed8;">' + esc(data.funnel.sent) + '</div><div style="font-size:0.75rem;color:#64748b;">Reports Sent</div></div>' +
+            '<div class="slt-kpi-box"><div style="font-size:1.25rem;font-weight:700;color:#15803d;">' + esc(data.funnel.opened) + '</div><div style="font-size:0.75rem;color:#64748b;">Opened by Parents</div></div>' +
+            '<div class="slt-kpi-box"><div style="font-size:1.25rem;font-weight:700;color:#7c3aed;">' + esc(data.funnel.openRatePct) + '%</div><div style="font-size:0.75rem;color:#64748b;">Parent Open Rate</div></div>' +
+          '</div>' +
+          '<div style="overflow-x:auto;">' +
+            '<table class="slt-table">' +
+              '<thead><tr><th style="text-align:left;">Class</th><th>Active Students</th><th>Term Avg</th><th>Generated</th><th>Sent</th><th>Opened</th></tr></thead>' +
+              '<tbody>' + rowsHtml + '</tbody>' +
+            '</table>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function downloadSltExecutiveCsv() {
+      if (!SLT_CSV_CACHE) return;
+      const blob = new Blob([SLT_CSV_CACHE], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'BlackRhino_Executive_Analytics.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function triggerWeeklyDigestNow() {
+      if (!confirm('Send the weekly progress digest to all active parents and 3+ absence alerts to homeroom teachers now?')) return;
+      const banner = document.getElementById('slt-digest-banner');
+      banner.style.display = 'block';
+      banner.style.background = '#f8fafc';
+      banner.style.borderColor = '#cbd5e1';
+      banner.style.color = '#334155';
+      banner.textContent = 'Sending weekly digests & attendance alerts…';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          banner.style.background = '#f0fdf4';
+          banner.style.borderColor = '#bbf7d0';
+          banner.style.color = '#166534';
+          banner.textContent = '✓ Sent ' + res.digestsSent + ' parent digest(s) and ' + res.teacherAlertsSent + ' homeroom attendance alert(s).';
+        })
+        .withFailureHandler(function (err) {
+          banner.style.background = '#fef2f2';
+          banner.style.borderColor = '#fecaca';
+          banner.style.color = '#b91c1c';
+          banner.textContent = 'Error: ' + (err.message || String(err));
+        })
+        .runWeeklyParentDigestAndAlerts(false);
+    }
+
+    // ---------- shared pieces ----------
+    function statCard(icon, tone, value, label, sub) {
+      return '<div class="stat-card">' +
+        '<div class="stat-icon ic-' + tone + '">' + ICONS[icon] + '</div>' +
+        '<div class="stat-value">' + esc(value) + '</div>' +
+        '<div class="stat-label">' + esc(label) + '</div>' +
+        (sub ? '<div class="stat-sub">' + esc(sub) + '</div>' : '') +
+        '</div>';
+    }
+
+    function shareText(count, marked) {
+      if (!marked) return 'Not marked yet';
+      return Math.round((count / marked) * 100) + '% of marked';
+    }
+
+    function barHtml(b) {
+      if (!b.expected) {
+        return '<div class="bar-block"><div class="bar-head"><span>' + esc(b.label) + '</span><span>No students</span></div>' +
+          '<div class="bar-track"></div></div>';
+      }
+      const tone = b.pct >= 80 ? 'high' : (b.pct >= 40 ? 'mid' : 'low');
+      return '<div class="bar-block">' +
+        '<div class="bar-head"><span>' + esc(b.label) + '</span><span>' + b.entered + ' of ' + b.expected + ' · ' + b.pct + '%</span></div>' +
+        '<div class="bar-track"><div class="bar-fill ' + tone + '" style="width:' + b.pct + '%"></div></div>' +
+        '</div>';
+    }
+
+    function attendanceChips(att) {
+      if (att.marked === 0) {
+        return '<div class="att-row"><span class="att-chip none">Attendance not marked today</span></div>';
+      }
+      let html = '<div class="att-row">' +
+        '<span class="att-chip present">' + (att.present || 0) + ' present</span>' +
+        '<span class="att-chip absent">' + (att.absent || 0) + ' absent</span>' +
+        '<span class="att-chip late">' + (att.late || 0) + ' late</span>' +
+        '<span class="att-chip excused">' + (att.excused || 0) + ' excused</span>';
+      
+      if (att.notMarked > 0) {
+        html += '<span class="att-chip none">' + att.notMarked + ' unmarked</span>';
+      }
+      return html + '</div>';
+    }
+
+    function classCardHtml(c) {
+      const meta = trackMeta(c.track);
+      return '<div class="class-card">' +
+        '<div class="class-card-header">' +
+          '<div>' +
+            '<div class="class-name">' + esc(c.className) + '</div>' +
+            '<div class="class-teacher">' + esc(c.homeroomTeacher || 'No homeroom teacher') + '</div>' +
+          '</div>' +
+          '<span class="pill ' + meta.pill + '">' + esc(meta.label) + '</span>' +
+        '</div>' +
+        '<div class="class-count">' + c.studentCount + (c.studentCount === 1 ? ' student' : ' students') + '</div>' +
+        attendanceChips(c.attendance) +
+        c.bars.map(barHtml).join('') +
+        '</div>';
+    }
+
+    function teachingSectionHtml(teaching) {
+      if (!teaching || !teaching.length) return '';
+      let html = '<div class="section-label">Subjects you teach</div><div class="card-grid">';
+      teaching.forEach(function (t) {
+        const meta = trackMeta(t.track);
+        const targetUrl = link(meta.page) +
+          '&class=' + encodeURIComponent(t.className) +
+          '&subject=' + encodeURIComponent(t.subject);
+        html += '<div class="class-card">' +
+          '<div class="class-card-header">' +
+            '<div>' +
+              '<div class="class-name">' + esc(t.subject) + '</div>' +
+              '<div class="class-teacher">' + t.studentCount + (t.studentCount === 1 ? ' student' : ' students') + '</div>' +
+            '</div>' +
+            '<span class="pill ' + meta.pill + '">' + esc(t.className) + '</span>' +
+          '</div>' +
+          t.bars.map(barHtml).join('') +
+          '<div style="margin-top:14px;"><a class="btn btn-outline" href="' + targetUrl + '" target="_top">Enter grades</a></div>' +
+          '</div>';
+      });
+      return html + '</div>';
+    }
+
+    function actionsHtml(items) {
+      let html = '<div class="section-label">Quick actions</div><div class="quick-actions">';
+      items.forEach(function (it) {
+        html += '<a class="btn btn-outline" href="' + link(it.page) + '" target="_top">' + esc(it.label) + '</a>';
+      });
+      return html + '</div>';
+    }
+
+    function activityHtml(items) {
+      let html = '<div class="section-label">Recent activity</div>';
+      if (!items || !items.length) {
+        return html + '<div class="empty-state">No recent activity yet.</div>';
+      }
+      html += '<div class="activity-list">';
+      items.forEach(function (a) {
+        const av = avatarFor(a.who || '?');
+        html += '<div class="activity-row">' +
+          '<div class="avatar pill-' + av.color + '">' + esc(av.initials) + '</div>' +
+          '<div class="activity-body">' +
+            '<div class="activity-title">' + esc(ACTION_LABELS[a.action] || a.action) + '</div>' +
+            '<div class="activity-meta">' + esc(a.who) + ' · ' + esc(a.when) +
+              (a.details ? ' · ' + esc(a.details) : '') + '</div>' +
+          '</div>' +
+          '</div>';
+      });
+      return html + '</div>';
+    }
+
+    // ---------- Admin ----------
+    function renderAdmin(data) {
+      const t = data.attendanceTotals;
+      setSection('stat-grid',
+        statCard('students', 'red', data.totalStudents, 'Active students', 'in ' + data.totalClasses + ' classes') +
+        statCard('term', 'blue', data.currentTerm, 'Current term', data.academicYear) +
+        statCard('present', 'green', t.present || 0, 'Present today', shareText(t.present || 0, t.marked)) +
+        statCard('absent', 'red', t.absent || 0, 'Absent today', shareText(t.absent || 0, t.marked)) +
+        statCard('late', 'yellow', t.late || 0, 'Late today', shareText(t.late || 0, t.marked)) +
+        statCard('excused', 'purple', t.excused || 0, 'Excused today', shareText(t.excused || 0, t.marked))
+      );
+
+      setSection('classes-section',
+        '<div class="section-label">All classes</div>' +
+        '<div class="card-grid">' + data.classes.map(classCardHtml).join('') + '</div>');
+
+      setSection('teaching-section', teachingSectionHtml(data.teaching));
+      setSection('activity-section', activityHtml(data.recentActivity));
+      setSection('actions-section', actionsHtml([
+        { label: 'Take attendance', page: 'attendance' },
+        { label: 'Add student', page: 'add_student' },
+        { label: 'Review & send report cards', page: 'review_reports' },
+        { label: 'Staff & access', page: 'staff_management' }
+      ]));
+    }
+
+    // ---------- Homeroom / Subject teachers ----------
+    function renderTeacher(data) {
+      const homerooms = (data.homerooms && data.homerooms.length)
+        ? data.homerooms
+        : (data.homeroom ? [data.homeroom] : []);
+      const teaching = data.teaching || [];
+
+      if (homerooms.length > 0) {
+        let totalStudents = 0;
+        let present = 0, absent = 0, late = 0, excused = 0, marked = 0;
+
+        homerooms.forEach(function (hr) {
+          totalStudents += hr.studentCount || 0;
+          const a = hr.attendance || {};
+          present += a.present || 0;
+          absent  += a.absent  || 0;
+          late    += a.late    || 0;
+          excused += a.excused || 0;
+          marked  += a.marked  || 0;
+        });
+
+        const classLabel = homerooms.length === 1
+          ? ('Students in ' + homerooms[0].className)
+          : ('Students in ' + homerooms.map(function (h) { return h.className; }).join(' & '));
+
+        setSection('stat-grid',
+          statCard('students', 'red', totalStudents, classLabel) +
+          statCard('present', 'green', present, 'Present today', shareText(present, marked)) +
+          statCard('absent', 'red', absent, 'Absent today', shareText(absent, marked)) +
+          statCard('late', 'yellow', late, 'Late today', shareText(late, marked)) +
+          statCard('excused', 'purple', excused, 'Excused today', shareText(excused, marked)) +
+          statCard('term', 'blue', data.currentTerm, 'Current term', data.academicYear)
+        );
+
+        const sectionTitle = homerooms.length === 1 ? 'Your homeroom class' : 'Your homeroom classes';
+        setSection('homeroom-section',
+          '<div class="section-label">' + sectionTitle + '</div>' +
+          '<div class="card-grid">' + homerooms.map(classCardHtml).join('') + '</div>');
+      } else {
+        const classNames = {};
+        teaching.forEach(function (t) { classNames[t.className] = true; });
+        setSection('stat-grid',
+          statCard('term', 'blue', data.currentTerm, 'Current term', data.academicYear) +
+          statCard('book', 'purple', teaching.length, 'Subject assignments') +
+          statCard('classes', 'green', Object.keys(classNames).length, 'Classes taught')
+        );
+      }
+
+      setSection('teaching-section', teachingSectionHtml(teaching));
+
+      if (homerooms.length === 0 && !teaching.length) {
+        setSection('teaching-section',
+          '<div class="empty-state">No classes or subjects are assigned to you yet. Contact the school admin.</div>');
+      }
+
+      const actions = [];
+      if (homerooms.length > 0) {
+        actions.push({ label: 'Take attendance', page: 'attendance' });
+        actions.push({ label: 'Students', page: 'student_list' });
+        const hasDescriptive = homerooms.some(function (h) {
+          return h.track === 'Descriptive-5' || h.track === 'Descriptive-6';
+        });
+        actions.push({
+          label: 'Generate report cards',
+          page: hasDescriptive ? 'generate_descriptive_reports' : 'generate_reports'
+        });
+      }
+      if (actions.length) setSection('actions-section', actionsHtml(actions));
+    }
+
+    // ---------- start ----------
+    document.getElementById('today-label').textContent =
+      new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    if (new URLSearchParams(window.location.search).get('tab') === 'magazine') {
+      switchHomeTab('mag');
+    }
+
+    if (IS_ADMIN) {
+      google.script.run.withSuccessHandler(renderAdmin).withFailureHandler(showError).getAdminDashboardData();
+      google.script.run.withSuccessHandler(renderSltExecutiveAnalytics).getSltExecutiveAnalytics();
+    } else {
+      google.script.run.withSuccessHandler(renderTeacher).withFailureHandler(showError).getTeacherDashboardData();
+    }
+
+    google.script.run
+      .withSuccessHandler(renderEarlyWarningRadar)
+      .getEarlyWarningRadarData();
+
+    google.script.run
+      .withSuccessHandler(renderStudentQuestionsInbox)
+      .getTeacherStudentQuestionsInbox();
+
+    google.script.run
+      .withSuccessHandler(renderKudosWidget)
+      .getKudosPanelData();
+  </script>
+
+</body>
+</html>

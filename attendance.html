@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('styles'); ?>
+  <style>
+    .field-row { display: flex; gap: 14px; margin-bottom: 18px; align-items: flex-end; flex-wrap: wrap; }
+    select, input[type=date] { min-width: 180px; }
+    .status-btn-group { display: flex; gap: 6px; }
+    .status-btn {
+      border: 1px solid var(--rule);
+      background: var(--bg);
+      color: var(--ink-secondary);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.15s ease;
+    }
+    .status-btn.selected.present { background: var(--green-bg); color: var(--green-text); border-color: #a3d9a3; font-weight: 600; }
+    .status-btn.selected.absent { background: var(--red-bg); color: var(--red-text); border-color: #f7b4b0; font-weight: 600; }
+    .status-btn.selected.late { background: var(--yellow-bg); color: var(--yellow-text); border-color: #ebd680; font-weight: 600; }
+    .status-btn.selected.excused { background: var(--blue-bg); color: var(--blue-text); border-color: #a4cef0; font-weight: 600; }
+    .term-note { color: var(--ink-muted); font-size: 0.85rem; margin-bottom: 20px; }
+    .mark-all-row { margin-bottom: 14px; }
+    .mark-all-row .btn-small {
+      background: var(--gray-bg);
+      color: var(--gray-text);
+      border: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      cursor: pointer;
+      margin-right: 6px;
+      transition: all 0.15s ease;
+    }
+    .mark-all-row .btn-small:hover { opacity: 0.85; }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <?!= includeWithData('nav_shell', shellData); ?>
+
+    <h1>Attendance</h1>
+
+    <div class="field-row">
+      <div>
+        <label>Class</label>
+        <select id="class-select" onchange="loadAttendance()">
+          <option value="">— Select class —</option>
+          <? classes.forEach(function(c) { ?>
+            <option value="<?= c ?>"><?= c ?></option>
+          <? }); ?>
+        </select>
+      </div>
+      <div>
+        <label>Date</label>
+        <input type="date" id="date-select" onchange="loadAttendance()">
+      </div>
+    </div>
+
+    <div id="attendance-area"></div>
+
+  <?!= include('nav_shell_close'); ?>
+</div>
+
+  <script>
+    // Default the date picker to today on load.
+    (function() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      document.getElementById('date-select').value = yyyy + '-' + mm + '-' + dd;
+    })();
+
+    function loadAttendance() {
+      const className = document.getElementById('class-select').value;
+      const dateStr = document.getElementById('date-select').value;
+      const area = document.getElementById('attendance-area');
+
+      if (!className || !dateStr) {
+        area.innerHTML = '';
+        return;
+      }
+
+      area.innerHTML = '<p class="term-note">Loading…</p>';
+
+      google.script.run
+        .withSuccessHandler(function(students) {
+          renderAttendance(className, dateStr, students);
+        })
+        .withFailureHandler(function(err) {
+          area.innerHTML = '<div class="result-box error" style="display:block;">' + (err.message || String(err)) + '</div>';
+        })
+        .getAttendanceForClassAndDate(className, dateStr);
+    }
+
+    function renderAttendance(className, dateStr, students) {
+      const area = document.getElementById('attendance-area');
+
+      if (students.length === 0) {
+        area.innerHTML = '<div class="empty-state">No active students found in ' + className + ' yet.</div>';
+        return;
+      }
+
+      let html = '<p class="term-note">Marking attendance for <strong>' + className + '</strong> — <strong>' + dateStr + '</strong></p>';
+      html += '<div class="mark-all-row">' +
+        '<button class="btn-small" onclick="markAll(\'Present\')">Mark all Present</button>' +
+        '<button class="btn-small" onclick="markAll(\'Absent\')">Mark all Absent</button>' +
+        '</div>';
+      html += '<table class="ledger"><tr><th>Admission No</th><th>Student</th><th>Status</th></tr>';
+
+      students.forEach(function(s) {
+        html += '<tr>' +
+          '<td>' + s.admissionNo + '</td>' +
+          '<td>' + s.firstName + ' ' + s.lastName + '</td>' +
+          '<td>' + statusButtonsHtml(s.admissionNo, s.status) + '</td>' +
+          '</tr>';
+      });
+
+      html += '</table>';
+      html += '<br><button class="btn btn-primary" onclick="saveAttendance(\'' + className + '\', \'' + dateStr + '\')" id="save-btn">Save attendance</button>';
+      html += '<div id="save-result" class="result-box"></div>';
+
+      area.innerHTML = html;
+    }
+
+    function statusButtonsHtml(admissionNo, currentStatus) {
+      const statuses = [
+        { value: 'Present', cls: 'present' },
+        { value: 'Absent', cls: 'absent' },
+        { value: 'Late', cls: 'late' },
+        { value: 'Excused', cls: 'excused' }
+      ];
+      let html = '<div class="status-btn-group" data-adm="' + admissionNo + '">';
+      statuses.forEach(function(s) {
+        const selected = s.value === currentStatus ? ' selected ' + s.cls : '';
+        html += '<button type="button" class="status-btn' + selected + '" data-status="' + s.value + '" onclick="selectStatus(this)">' + s.value + '</button>';
+      });
+      html += '</div>';
+      return html;
+    }
+
+    function selectStatus(btnEl) {
+      const group = btnEl.parentElement;
+      group.querySelectorAll('.status-btn').forEach(function(b) {
+        b.classList.remove('selected', 'present', 'absent', 'late', 'excused');
+      });
+      const statusValue = btnEl.getAttribute('data-status');
+      btnEl.classList.add('selected', statusValue.toLowerCase());
+    }
+
+    function markAll(status) {
+      document.querySelectorAll('.status-btn-group').forEach(function(group) {
+        group.querySelectorAll('.status-btn').forEach(function(b) {
+          b.classList.remove('selected', 'present', 'absent', 'late', 'excused');
+          if (b.getAttribute('data-status') === status) {
+            b.classList.add('selected', status.toLowerCase());
+          }
+        });
+      });
+    }
+
+    function saveAttendance(className, dateStr) {
+      const btn = document.getElementById('save-btn');
+      const resultBox = document.getElementById('save-result');
+
+      const attendanceEntries = [];
+      document.querySelectorAll('.status-btn-group').forEach(function(group) {
+        const admissionNo = group.getAttribute('data-adm');
+        const selectedBtn = group.querySelector('.status-btn.selected');
+        attendanceEntries.push({
+          admissionNo: admissionNo,
+          status: selectedBtn ? selectedBtn.getAttribute('data-status') : ''
+        });
+      });
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      resultBox.className = 'result-box';
+      resultBox.removeAttribute('style');
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = 'Save attendance';
+          resultBox.className = 'result-box success';
+          resultBox.textContent = res.saved + ' attendance mark(s) saved.';
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = 'Save attendance';
+          resultBox.className = 'result-box error';
+          resultBox.textContent = err.message || String(err);
+        })
+        .saveAttendanceBatch(className, dateStr, attendanceEntries);
+    }
+  </script>
+
+</body>
+</html>

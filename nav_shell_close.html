@@ -1,0 +1,517 @@
+</div>
+</div>
+
+<style>
+  .sd-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 9990;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .sd-backdrop.open {
+    display: block;
+    opacity: 1;
+  }
+
+  .sd-panel {
+    position: fixed;
+    top: 0;
+    right: -640px;
+    width: 100%;
+    max-width: 620px;
+    height: 100vh;
+    background: #ffffff;
+    z-index: 9995;
+    box-shadow: -8px 0 30px rgba(15, 23, 42, 0.18);
+    display: flex;
+    flex-direction: column;
+    transition: right 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .sd-panel.open {
+    right: 0;
+  }
+
+  .sd-header {
+    background: #2b2b5c;
+    color: #ffffff;
+    padding: 18px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .sd-header-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 0 0 4px 0;
+  }
+  .sd-header-sub {
+    font-size: 0.82rem;
+    color: #cbd5e1;
+  }
+  .sd-close-btn {
+    background: rgba(255, 255, 255, 0.12);
+    border: none;
+    color: #ffffff;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .sd-close-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .sd-tabs {
+    display: flex;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+    padding: 0 18px;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .sd-tab {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 11px 12px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #64748b;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sd-tab:hover {
+    color: #0f172a;
+  }
+  .sd-tab.active {
+    color: #2563eb;
+    border-bottom-color: #2563eb;
+  }
+
+  .sd-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 22px;
+  }
+
+  .sd-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .sd-kpi {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .sd-kpi-val {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .sd-kpi-lbl {
+    font-size: 0.72rem;
+    color: #64748b;
+    margin-top: 2px;
+  }
+
+  .sd-term-pills {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .sd-term-btn {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+  }
+  .sd-term-btn.active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+
+  .sd-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+    margin-bottom: 16px;
+  }
+  .sd-table th, .sd-table td {
+    border: 1px solid #e2e8f0;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .sd-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 600;
+  }
+  .sd-table td.left {
+    text-align: left;
+    font-weight: 500;
+    color: #0f172a;
+  }
+
+  .sd-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .sd-card-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 8px;
+  }
+  .sd-card-text {
+    font-size: 0.84rem;
+    color: #1e293b;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  .sd-input, .sd-select, .sd-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.84rem;
+    margin-bottom: 8px;
+    background: #ffffff;
+  }
+  .sd-btn-primary {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sd-btn-primary:hover { background: #1d4ed8; }
+  .sd-btn-amber {
+    background: #d97706;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sd-btn-amber:hover { background: #b45309; }
+
+  .sd-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: #e0e7ff;
+    color: #3730a3;
+  }
+  .sd-badge.green { background: #dcfce7; color: #15803d; }
+  .sd-badge.blue  { background: #dbeafe; color: #1d4ed8; }
+  .sd-badge.amber { background: #fef9c3; color: #a16207; }
+
+  .student-link {
+    color: #1d4ed8;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border-bottom: 1px dashed rgba(29, 78, 216, 0.4);
+  }
+  .student-link:hover {
+    color: #1e40af;
+    border-bottom-style: solid;
+  }
+</style>
+
+<div id="sd-backdrop" class="sd-backdrop" onclick="closeStudentDrawer()"></div>
+
+<aside id="sd-panel" class="sd-panel" aria-hidden="true">
+  <div class="sd-header">
+    <div>
+      <h2 class="sd-header-title" id="sd-name">Student Profile</h2>
+      <div class="sd-header-sub" id="sd-meta">Loading…</div>
+    </div>
+    <button type="button" class="sd-close-btn" onclick="closeStudentDrawer()" title="Close">&times;</button>
+  </div>
+
+  <div class="sd-tabs">
+    <button type="button" class="sd-tab active" data-tab="academics" onclick="switchStudentDrawerTab('academics')">Academic Progress</button>
+    <button type="button" class="sd-tab" data-tab="actions" onclick="switchStudentDrawerTab('actions')">Quick Actions</button>
+    <button type="button" class="sd-tab" data-tab="remarks" onclick="switchStudentDrawerTab('remarks')">Remarks &amp; Contact</button>
+    <button type="button" class="sd-tab" data-tab="reports" onclick="switchStudentDrawerTab('reports')">Report Cards</button>
+  </div>
+
+  <div class="sd-body" id="sd-body">
+    <div style="padding:30px;text-align:center;color:#64748b;">Loading student transcript…</div>
+  </div>
+</aside>
+
+<script>
+  let _sdProfile = null;
+  let _sdActiveTab = 'academics';
+  let _sdSelectedTerm = '';
+
+  function sdEsc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function openStudentDrawer(admissionNo) {
+    const backdrop = document.getElementById('sd-backdrop');
+    const panel = document.getElementById('sd-panel');
+    const body = document.getElementById('sd-body');
+
+    document.getElementById('sd-name').textContent = 'Loading student…';
+    document.getElementById('sd-meta').textContent = 'Admission No: ' + admissionNo;
+    body.innerHTML = '<div style="padding:36px;text-align:center;color:#64748b;">Loading transcript &amp; attendance…</div>';
+
+    backdrop.classList.add('open');
+    panel.classList.add('open');
+    panel.setAttribute('aria-hidden', 'false');
+
+    google.script.run
+      .withSuccessHandler(function(profile) {
+        _sdProfile = profile;
+        _sdSelectedTerm = profile.currentTerm || Object.keys(profile.terms || {})[0] || 'Term 1';
+        _sdActiveTab = 'academics';
+        document.querySelectorAll('.sd-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === 'academics'));
+        updateDrawerHeader();
+        renderStudentDrawerBody();
+      })
+      .withFailureHandler(function(err) {
+        body.innerHTML = '<div class="result-box error" style="display:block;">' +
+          sdEsc(err.message || String(err)) + '</div>';
+      })
+      .getStudentTranscriptProfile(admissionNo);
+  }
+
+  function closeStudentDrawer() {
+    document.getElementById('sd-backdrop').classList.remove('open');
+    const panel = document.getElementById('sd-panel');
+    panel.classList.remove('open');
+    panel.setAttribute('aria-hidden', 'true');
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && document.getElementById('sd-panel').classList.contains('open')) {
+      closeStudentDrawer();
+    }
+  });
+
+  function switchStudentDrawerTab(tabName) {
+    _sdActiveTab = tabName;
+    document.querySelectorAll('.sd-tab').forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+    });
+    renderStudentDrawerBody();
+  }
+
+  function selectStudentDrawerTerm(termName) {
+    _sdSelectedTerm = termName;
+    renderStudentDrawerBody();
+  }
+
+  function updateDrawerHeader() {
+    if (!_sdProfile) return;
+    const st = _sdProfile.student;
+    document.getElementById('sd-name').textContent = st.fullName;
+    document.getElementById('sd-meta').textContent =
+      st.admissionNo + ' · ' + st.className + ' (' + st.schoolLevel + ') · Homeroom: ' + st.homeroomTeacher;
+  }
+
+  function submitDrawerKudos() {
+    if (!_sdProfile) return;
+    const adm = _sdProfile.student.admissionNo;
+    const cat = document.getElementById('sd-kudos-cat').value;
+    const pts = document.getElementById('sd-kudos-pts').value;
+    const reason = document.getElementById('sd-kudos-reason').value.trim();
+    const statusEl = document.getElementById('sd-kudos-status');
+    if (!reason) { statusEl.innerHTML = '<span style="color:#dc2626;">Enter a shout-out reason.</span>'; return; }
+
+    statusEl.innerHTML = '<span style="color:#64748b;">Awarding points…</span>';
+    google.script.run
+      .withSuccessHandler(function(res) {
+        document.getElementById('sd-kudos-reason').value = '';
+        statusEl.innerHTML = '<span style="color:#15803d;font-weight:600;">✓ Awarded +' + res.points + ' pt(s) to House ' + sdEsc(res.house) + '!</span>';
+      })
+      .withFailureHandler(function(err) {
+        statusEl.innerHTML = '<span style="color:#dc2626;">' + sdEsc(err.message || err) + '</span>';
+      })
+      .awardQuickDrawerKudos(adm, cat, pts, reason);
+  }
+
+  function submitDrawerConferenceNote() {
+    if (!_sdProfile) return;
+    const adm = _sdProfile.student.admissionNo;
+    const note = document.getElementById('sd-conf-note').value.trim();
+    const followUp = document.getElementById('sd-conf-followup').checked;
+    const statusEl = document.getElementById('sd-conf-status');
+    if (!note) { statusEl.innerHTML = '<span style="color:#dc2626;">Enter a follow-up note.</span>'; return; }
+
+    statusEl.innerHTML = '<span style="color:#64748b;">Saving note…</span>';
+    google.script.run
+      .withSuccessHandler(function(res) {
+        document.getElementById('sd-conf-note').value = '';
+        statusEl.innerHTML = '<span style="color:#15803d;font-weight:600;">✓ Saved to Parent Conference Log (' + sdEsc(res.date) + ')!</span>';
+      })
+      .withFailureHandler(function(err) {
+        statusEl.innerHTML = '<span style="color:#dc2626;">' + sdEsc(err.message || err) + '</span>';
+      })
+      .saveQuickDrawerConferenceNote(adm, note, followUp);
+  }
+
+  function renderStudentDrawerBody() {
+    if (!_sdProfile) return;
+    const body = document.getElementById('sd-body');
+    const st = _sdProfile.student;
+    const att = _sdProfile.attendance || {};
+    const termKeys = Object.keys(_sdProfile.terms || {}).sort();
+    const termData = _sdProfile.terms[_sdSelectedTerm] || { subjects: [], overallAverage: null, overallGrade: '—' };
+
+    let html = '<div class="sd-kpi-grid">' +
+      '<div class="sd-kpi"><div class="sd-kpi-val">' + sdEsc(termData.overallAverage !== null ? termData.overallAverage : '—') + '</div><div class="sd-kpi-lbl">' + sdEsc(_sdSelectedTerm) + ' Avg</div></div>' +
+      '<div class="sd-kpi"><div class="sd-kpi-val">' + sdEsc(termData.overallGrade || '—') + '</div><div class="sd-kpi-lbl">Overall Band/Grade</div></div>' +
+      '<div class="sd-kpi"><div class="sd-kpi-val">' + sdEsc(att.attendance || '100') + '%</div><div class="sd-kpi-lbl">Attendance</div></div>' +
+      '<div class="sd-kpi"><div class="sd-kpi-val">' + sdEsc(att.absentDays || '0') + ' / ' + sdEsc(att.lateDays || '0') + '</div><div class="sd-kpi-lbl">Absent / Late</div></div>' +
+      '</div>';
+
+    if (_sdActiveTab === 'academics') {
+      if (termKeys.length > 0) {
+        html += '<div class="sd-term-pills"><span style="font-size:0.78rem;color:#64748b;font-weight:600;">Term:</span>';
+        termKeys.forEach(function(t) {
+          html += '<button type="button" class="sd-term-btn' + (t === _sdSelectedTerm ? ' active' : '') +
+            '" onclick="selectStudentDrawerTerm(\'' + sdEsc(t) + '\')">' + sdEsc(t) + '</button>';
+        });
+        html += '</div>';
+      }
+
+      if (!termData.subjects || termData.subjects.length === 0) {
+        html += '<div class="sd-card"><p class="sd-card-text" style="color:#64748b;">No grades or ratings recorded for ' + sdEsc(_sdSelectedTerm) + ' yet.</p></div>';
+      } else if (termData.type === 'descriptive') {
+        html += '<table class="sd-table"><thead><tr><th class="left">Block / Subject Area</th><th>Rated Topics</th><th>Overall Rating</th></tr></thead><tbody>';
+        termData.subjects.forEach(function(s) {
+          html += '<tr>' +
+            '<td class="left">' + sdEsc(s.subject) + '</td>' +
+            '<td>' + s.skillsCount + '</td>' +
+            '<td><span class="sd-badge">' + sdEsc(s.grade) + '</span></td>' +
+            '</tr>';
+        });
+        html += '</tbody></table>';
+      } else {
+        html += '<table class="sd-table"><thead><tr><th class="left">Subject</th><th>CW</th><th>Mid</th><th>End</th><th>Avg</th><th>' +
+          (termData.type === 'checkpoint' ? 'Band' : 'Grade') + '</th></tr></thead><tbody>';
+        termData.subjects.forEach(function(s) {
+          html += '<tr>' +
+            '<td class="left">' + sdEsc(s.subject) + '</td>' +
+            '<td>' + (s.classwork !== null ? s.classwork : '—') + '</td>' +
+            '<td>' + (s.midterm !== null ? s.midterm : '—') + '</td>' +
+            '<td>' + (s.endTerm !== null ? s.endTerm : '—') + '</td>' +
+            '<td><strong>' + (s.average !== null ? s.average : '—') + '</strong></td>' +
+            '<td><span class="sd-badge">' + sdEsc(s.grade) + '</span></td>' +
+            '</tr>';
+        });
+        html += '</tbody></table>';
+      }
+    } else if (_sdActiveTab === 'actions') {
+      html += '<div class="sd-card">' +
+        '<div class="sd-card-title">🦏 Award Rhino Shout-Out &amp; House Points</div>' +
+        '<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;">' +
+          '<select id="sd-kudos-cat" class="sd-select">' +
+            '<option value="Academic Excellence">Academic Excellence</option>' +
+            '<option value="Kindness &amp; Leadership">Kindness &amp; Leadership</option>' +
+            '<option value="Effort &amp; Resilience">Effort &amp; Resilience</option>' +
+            '<option value="House Spirit">House Spirit</option>' +
+          '</select>' +
+          '<select id="sd-kudos-pts" class="sd-select">' +
+            '<option value="1">+1 Point</option>' +
+            '<option value="2">+2 Points</option>' +
+            '<option value="5">+5 Points</option>' +
+          '</select>' +
+        '</div>' +
+        '<input type="text" id="sd-kudos-reason" class="sd-input" placeholder="e.g. Fantastic teamwork during Phonics today!">' +
+        '<button type="button" class="sd-btn-amber" onclick="submitDrawerKudos()">Send Shout-Out</button>' +
+        '<div id="sd-kudos-status" style="margin-top:6px;font-size:0.8rem;"></div>' +
+      '</div>';
+
+      html += '<div class="sd-card">' +
+        '<div class="sd-card-title">📋 Log Parent Conference / Follow-Up Note</div>' +
+        '<textarea id="sd-conf-note" class="sd-textarea" rows="3" placeholder="Record agreed action steps, phone call summary, or attendance follow-up…"></textarea>' +
+        '<label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;color:#475569;margin-bottom:8px;">' +
+          '<input type="checkbox" id="sd-conf-followup"> Mark follow-up as pending' +
+        '</label>' +
+        '<button type="button" class="sd-btn-primary" onclick="submitDrawerConferenceNote()">Save Conference Note</button>' +
+        '<div id="sd-conf-status" style="margin-top:6px;font-size:0.8rem;"></div>' +
+      '</div>';
+    } else if (_sdActiveTab === 'remarks') {
+      const termComments = (_sdProfile.commentsByTerm && _sdProfile.commentsByTerm[_sdSelectedTerm]) || {};
+      html += '<div class="sd-card">' +
+        '<div class="sd-card-title">Homeroom General Comment (' + sdEsc(_sdSelectedTerm) + ')</div>' +
+        '<p class="sd-card-text">' + (termComments.general ? sdEsc(termComments.general) : '<em style="color:#94a3b8;">No general comment recorded for this term.</em>') + '</p>' +
+        '</div>';
+
+      if (termComments.pe) {
+        html += '<div class="sd-card">' +
+          '<div class="sd-card-title">Physical Education (P.E.) / Sports Remark</div>' +
+          '<p class="sd-card-text">' + sdEsc(termComments.pe) + '</p>' +
+          '</div>';
+      }
+
+      html += '<div class="sd-card">' +
+        '<div class="sd-card-title">Student &amp; Parent Contact Details</div>' +
+        '<p class="sd-card-text">' +
+          '<strong>Gender:</strong> ' + sdEsc(st.gender) +
+          (st.dob ? ' · <strong>DOB:</strong> ' + sdEsc(st.dob) : '') + '<br>' +
+          '<strong>Parent / Guardian:</strong> ' + sdEsc(st.parentName || '—') + '<br>' +
+          '<strong>Email:</strong> ' + (st.parentEmail ? '<a href="mailto:' + sdEsc(st.parentEmail) + '">' + sdEsc(st.parentEmail) + '</a>' : '—') + '<br>' +
+          '<strong>Phone:</strong> ' + sdEsc(st.parentPhone || '—') +
+        '</p>' +
+        '</div>';
+    } else if (_sdActiveTab === 'reports') {
+      const reports = _sdProfile.reportCards || [];
+      if (reports.length === 0) {
+        html += '<div class="sd-card"><p class="sd-card-text" style="color:#64748b;">No report cards have been generated for this student yet.</p></div>';
+      } else {
+        html += '<table class="sd-table"><thead><tr><th>Term</th><th>Status</th><th>Delivery</th><th>PDF</th></tr></thead><tbody>';
+        reports.forEach(function(r) {
+          const badgeClass = r.status === 'Opened' ? 'green' : (r.status === 'Sent' ? 'blue' : 'amber');
+          const deliveryText = r.openedAt ? ('Opened ' + r.openedAt) : (r.sentAt ? ('Sent ' + r.sentAt) : 'Not sent');
+          html += '<tr>' +
+            '<td><strong>' + sdEsc(r.term) + '</strong></td>' +
+            '<td><span class="sd-badge ' + badgeClass + '">' + sdEsc(r.status) + '</span></td>' +
+            '<td style="font-size:0.78rem;color:#475569;">' + sdEsc(deliveryText) + '</td>' +
+            '<td>' + (r.pdfUrl ? '<a href="' + sdEsc(r.pdfUrl) + '" target="_blank" class="student-link">Open PDF</a>' : '—') + '</td>' +
+            '</tr>';
+        });
+        html += '</tbody></table>';
+      }
+    }
+
+    body.innerHTML = html;
+  }
+</script>
